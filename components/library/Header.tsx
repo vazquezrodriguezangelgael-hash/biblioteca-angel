@@ -1,8 +1,21 @@
-export function Header() {
+"use client";
+
+import { APP_NAV_ITEMS, type AppTab } from "./app/navigation";
+
+type HeaderProps = {
+  activeTab: AppTab;
+  onTabChange: (tab: AppTab) => void;
+};
+
+export function Header({ activeTab, onTabChange }: HeaderProps) {
   return (
-    <header className="sticky top-0 z-50 border-b border-[var(--border-subtle)] bg-[var(--bg-primary)]/80 backdrop-blur-xl">
-      <div className="mx-auto flex h-16 max-w-6xl items-center justify-between px-5 sm:h-[4.5rem] sm:px-8">
-        <a href="/" className="group flex items-center gap-3">
+    <header className="sticky top-0 z-50 border-b border-[var(--border-subtle)] bg-[var(--bg-primary)]/82 backdrop-blur-xl">
+      <div className="mx-auto flex h-16 max-w-6xl items-center justify-between gap-5 px-5 sm:h-[4.5rem] sm:px-8">
+        <button
+          type="button"
+          onClick={() => onTabChange("library")}
+          className="group flex shrink-0 items-center gap-3 text-left"
+        >
           <span
             className="flex h-9 w-9 items-center justify-center rounded-sm border border-[var(--accent)]/30 bg-[var(--accent)]/5 font-serif text-sm font-semibold tracking-widest text-[var(--accent)] transition-colors duration-300 group-hover:border-[var(--accent)]/60 group-hover:bg-[var(--accent)]/10"
             aria-hidden
@@ -17,41 +30,49 @@ export function Header() {
               Colección personal
             </span>
           </div>
-        </a>
+        </button>
 
         <nav
-          className="flex items-center gap-1 sm:gap-2"
+          className="hidden items-center gap-1 rounded-full border border-[var(--border-subtle)] bg-[var(--bg-elevated)]/35 p-1 md:flex"
           aria-label="Navegación principal"
         >
-          <NavLink href="#mi-biblioteca" active>
-            Biblioteca
-          </NavLink>
-          <NavLink href="#wishlist">Wishlist</NavLink>
+          {APP_NAV_ITEMS.map((item) => (
+            <NavButton
+              key={item.id}
+              item={item}
+              active={activeTab === item.id}
+              onClick={() => onTabChange(item.id)}
+            />
+          ))}
         </nav>
       </div>
     </header>
   );
 }
 
-function NavLink({
-  href,
-  children,
-  active = false,
+function NavButton({
+  item,
+  active,
+  onClick,
 }: {
-  href: string;
-  children: React.ReactNode;
-  active?: boolean;
+  item: (typeof APP_NAV_ITEMS)[number];
+  active: boolean;
+  onClick: () => void;
 }) {
   return (
-    <a
-      href={href}
-      className={`rounded-full px-3 py-1.5 text-xs font-medium tracking-wide transition-all duration-300 sm:px-4 sm:py-2 sm:text-sm ${
+    <button
+      type="button"
+      onClick={onClick}
+      title={item.description}
+      aria-current={active ? "page" : undefined}
+      className={`inline-flex items-center gap-2 rounded-full px-3.5 py-2 text-sm font-medium tracking-wide transition-[background-color,color,box-shadow] duration-200 ${
         active
-          ? "bg-[var(--accent)]/10 text-[var(--accent)]"
+          ? "bg-[var(--accent)]/12 text-[var(--accent)] shadow-[0_0_18px_rgba(201,169,98,0.06)]"
           : "text-[var(--text-muted)] hover:bg-white/5 hover:text-[var(--text-primary)]"
       }`}
     >
-      {children}
-    </a>
+      <span className="opacity-90">{item.icon}</span>
+      <span>{item.label}</span>
+    </button>
   );
 }
