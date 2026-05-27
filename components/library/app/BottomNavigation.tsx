@@ -13,10 +13,18 @@ export function BottomNavigation({
 }: BottomNavigationProps) {
   return (
     <nav
-      className="fixed inset-x-0 bottom-0 z-50 border-t border-[var(--border-subtle)] bg-[var(--bg-primary)]/88 px-3 pb-[calc(env(safe-area-inset-bottom)+0.65rem)] pt-2 shadow-[0_-12px_40px_rgba(0,0,0,0.42)] backdrop-blur-xl md:hidden"
+      className="fixed inset-x-0 bottom-0 z-50 border-t border-[var(--border-subtle)] px-3 pb-[calc(env(safe-area-inset-bottom)+0.65rem)] pt-2 shadow-[0_-12px_40px_rgba(0,0,0,0.42)] md:hidden"
       aria-label="Navegación principal móvil"
     >
-      <div className="mx-auto grid max-w-md grid-cols-5 gap-1 rounded-[1.25rem] border border-white/[0.04] bg-white/[0.025] p-1">
+      {/*
+        El blur y el fondo se aplican en un hijo con pointer-events:none para evitar el bug
+        de iOS Safari donde backdrop-filter en fixed/sticky intercepta todos los toques.
+      */}
+      <div
+        className="pointer-events-none absolute inset-0 bg-[var(--bg-primary)]/88 backdrop-blur-xl"
+        aria-hidden
+      />
+      <div className="relative z-[1] mx-auto grid max-w-md grid-cols-5 gap-1 rounded-[1.25rem] border border-white/[0.04] bg-white/[0.025] p-1">
         {APP_NAV_ITEMS.map((item) => {
           const isActive = activeTab === item.id;
           return (

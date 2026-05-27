@@ -22,6 +22,17 @@ body {
   -moz-osx-font-smoothing: grayscale;
 }
 
+/* Elimina el delay de 300ms en taps y mejora la respuesta táctil en móvil */
+button,
+[role="button"],
+a,
+input,
+select,
+textarea,
+label {
+  touch-action: manipulation;
+}
+
 .font-serif {
   font-family: var(--font-serif), "Georgia", serif;
 }
@@ -64,46 +75,61 @@ body {
 @keyframes book-fade-in {
   from {
     opacity: 0;
-    transform: translateY(12px);
+    transform: translateY(10px);
   }
   to {
     opacity: 1;
-    transform: translateY(0);
+    /*
+      transform: none en lugar de translateY(0):
+      translateY(0) es un valor de transform no-none que, con fill-mode 'both' o 'forwards',
+      persistiría y crearía un stacking context en cada libro, rompiendo z-index y pointer events.
+      transform: none garantiza que no queda ningún stacking context tras la animación.
+    */
+    transform: none;
   }
 }
 
 .book-item {
-  animation: book-fade-in 0.7s ease-out both;
+  /*
+    fill-mode: backwards (no 'both'):
+    - backwards: aplica el estado FROM durante el delay (opacity 0 antes de animar)
+    - NO aplica forwards fill: tras la animación el elemento vuelve a sus valores naturales (opacity 1, transform none)
+    Esto evita dejar transform activo permanentemente, que crearía stacking contexts que bloquean pointer events.
+  */
+  animation: book-fade-in 0.55s ease-out backwards;
 }
 
 @keyframes modal-in {
   from {
     opacity: 0;
-    transform: translateY(16px) scale(0.98);
+    transform: translateY(12px) scale(0.98);
   }
   to {
     opacity: 1;
-    transform: translateY(0) scale(1);
+    transform: none;
   }
 }
 
 .animate-modal-in {
-  animation: modal-in 0.35s ease-out;
+  animation: modal-in 0.28s ease-out backwards;
 }
 
 @keyframes app-tab-in {
   from {
     opacity: 0;
-    transform: translateY(8px);
   }
   to {
     opacity: 1;
-    transform: translateY(0);
   }
 }
 
 .app-tab-panel {
-  animation: app-tab-in 0.22s ease-out both;
+  /*
+    Solo opacity, sin transform: elimina cualquier posibilidad de crear un stacking context
+    que desplace hit-areas o interfiera con position:fixed/z-index del resto de la UI.
+    fill-mode: backwards: aplica opacity:0 antes del primer frame sin persistir nada post-animación.
+  */
+  animation: app-tab-in 0.18s ease-out backwards;
 }
 
 /* ——— Vista biblioteca física (lomos estilizados) ——— */

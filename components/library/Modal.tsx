@@ -19,11 +19,12 @@ export function Modal({ isOpen, onClose, title, children }: ModalProps) {
       if (event.key === "Escape") onClose();
     };
 
+    const prev = document.body.style.overflow;
     document.body.style.overflow = "hidden";
     document.addEventListener("keydown", handleKeyDown);
 
     return () => {
-      document.body.style.overflow = "";
+      document.body.style.overflow = prev;
       document.removeEventListener("keydown", handleKeyDown);
     };
   }, [isOpen, onClose]);

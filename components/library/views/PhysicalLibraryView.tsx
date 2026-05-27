@@ -46,7 +46,7 @@ export function PhysicalLibraryView({
   }, []);
 
   useEffect(() => {
-    const handlePointerDown = (event: MouseEvent) => {
+    const handleOutsidePointer = (event: PointerEvent) => {
       if (!containerRef.current?.contains(event.target as Node)) {
         const pinnedPanel = document.querySelector(".spine-floating-preview.is-pinned");
         if (pinnedPanel?.contains(event.target as Node)) return;
@@ -54,8 +54,9 @@ export function PhysicalLibraryView({
         clear();
       }
     };
-    document.addEventListener("mousedown", handlePointerDown);
-    return () => document.removeEventListener("mousedown", handlePointerDown);
+    // pointerdown captura tanto mouse como touch, a diferencia de mousedown
+    document.addEventListener("pointerdown", handleOutsidePointer);
+    return () => document.removeEventListener("pointerdown", handleOutsidePointer);
   }, [clear]);
 
   return (

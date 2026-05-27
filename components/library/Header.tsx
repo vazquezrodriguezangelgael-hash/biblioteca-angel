@@ -9,8 +9,16 @@ type HeaderProps = {
 
 export function Header({ activeTab, onTabChange }: HeaderProps) {
   return (
-    <header className="sticky top-0 z-50 border-b border-[var(--border-subtle)] bg-[var(--bg-primary)]/82 backdrop-blur-xl">
-      <div className="mx-auto flex h-16 max-w-6xl items-center justify-between gap-5 px-5 sm:h-[4.5rem] sm:px-8">
+    <header className="sticky top-0 z-50 border-b border-[var(--border-subtle)]">
+      {/*
+        El blur se aplica en un hijo con pointer-events:none para evitar el bug de iOS Safari
+        donde backdrop-filter en sticky/fixed crea una capa GPU invisible que intercepta toques.
+      */}
+      <div
+        className="pointer-events-none absolute inset-0 bg-[var(--bg-primary)]/82 backdrop-blur-xl"
+        aria-hidden
+      />
+      <div className="relative z-[1] mx-auto flex h-16 max-w-6xl items-center justify-between gap-5 px-5 sm:h-[4.5rem] sm:px-8">
         <button
           type="button"
           onClick={() => onTabChange("library")}
