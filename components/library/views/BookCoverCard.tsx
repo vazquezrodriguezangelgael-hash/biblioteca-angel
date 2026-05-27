@@ -2,7 +2,7 @@
 
 import { useState } from "react";
 import type { Book } from "@/lib/library";
-import { formatProgress, getPagesReadCount } from "@/lib/library";
+import { formatMoney, formatProgress, getPagesReadCount } from "@/lib/library";
 import { BookActions } from "../BookActions";
 import { BookProgress } from "../BookProgress";
 import { CoverImage } from "../cover/CoverImage";
@@ -71,6 +71,11 @@ export function BookCoverCard({
         <p className="mt-2 text-[11px] tracking-wide text-[var(--accent)]/80">
           {readCount} / {book.pages} págs. · {formatProgress(book.progress)}
         </p>
+        {book.price != null ? (
+          <p className="mt-1 text-[11px] text-[var(--text-muted)]/70">
+            Valor: <span className="text-[var(--accent)]">{formatMoney(book.price)}</span>
+          </p>
+        ) : null}
       </div>
     </article>
   );

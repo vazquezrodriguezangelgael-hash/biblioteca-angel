@@ -1,9 +1,11 @@
 "use client";
 
-import { useCallback, useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { useFloatingAnchorPosition } from "@/hooks/useFloatingAnchorPosition";
 import { useHoverIntent } from "@/hooks/useHoverIntent";
 import type { Book } from "@/lib/library";
 import { BookSpineItem } from "./BookSpineItem";
+import { SpineFloatingPreview } from "./SpineFloatingPreview";
 
 type PhysicalLibraryViewProps = {
   books: Book[];
@@ -18,10 +20,26 @@ export function PhysicalLibraryView({
 }: PhysicalLibraryViewProps) {
   const [selectedId, setSelectedId] = useState<string | null>(null);
   const containerRef = useRef<HTMLDivElement>(null);
+  const anchorsRef = useRef<Map<string, HTMLButtonElement>>(new Map());
+
   const { activeId: hoveredId, bind, clear } = useHoverIntent<string>({
-    showDelay: 50,
-    hideDelay: 80,
+    showDelay: 0,
+    hideDelay: 32,
   });
+
+  const previewId = selectedId ?? hoveredId;
+  const previewBook = useMemo(
+    () => (previewId ? books.find((b) => b.id === previewId) : null),
+    [books, previewId],
+  );
+
+  const anchorEl = previewId ? anchorsRef.current.get(previewId) ?? null : null;
+  const position = useFloatingAnchorPosition(anchorEl, Boolean(previewBook));
+
+  const registerAnchor = useCallback((id: string, el: HTMLButtonElement | null) => {
+    if (el) anchorsRef.current.set(id, el);
+    else anchorsRef.current.delete(id);
+  }, []);
 
   const handleSelect = useCallback((book: Book) => {
     setSelectedId((prev) => (prev === book.id ? null : book.id));
@@ -30,6 +48,8 @@ export function PhysicalLibraryView({
   useEffect(() => {
     const handlePointerDown = (event: MouseEvent) => {
       if (!containerRef.current?.contains(event.target as Node)) {
+        const pinnedPanel = document.querySelector(".spine-floating-preview.is-pinned");
+        if (pinnedPanel?.contains(event.target as Node)) return;
         setSelectedId(null);
         clear();
       }
@@ -38,26 +58,33 @@ export function PhysicalLibraryView({
     return () => document.removeEventListener("mousedown", handlePointerDown);
   }, [clear]);
 
-  const previewId = selectedId ?? hoveredId;
-
   return (
     <div ref={containerRef} className="physical-library mt-8">
+      {previewBook && position && (
+        <SpineFloatingPreview
+          book={previewBook}
+          position={position}
+          visible
+          pinned={selectedId === previewBook.id}
+          onEdit={() => onEdit(previewBook)}
+          onDelete={() => onDelete(previewBook)}
+        />
+      )}
+
       <div className="physical-library-room">
         <div className="physical-library-wall" aria-hidden />
 
-        <div className="physical-library-scroll -mx-5 overflow-x-auto px-5 sm:-mx-8 sm:px-8">
+        <div className="physical-library-scroll -mx-5 overflow-x-auto overflow-y-visible px-5 sm:-mx-8 sm:px-8">
           <div className="physical-library-row">
-            {books.map((book, index) => (
+            {books.map((book) => (
               <BookSpineItem
                 key={book.id}
                 book={book}
-                index={index}
+                isActive={previewId === book.id}
                 isSelected={selectedId === book.id}
-                showPreview={previewId === book.id}
+                registerAnchor={registerAnchor}
                 hoverHandlers={bind(book.id)}
                 onSelect={handleSelect}
-                onEdit={onEdit}
-                onDelete={onDelete}
               />
             ))}
           </div>
@@ -66,12 +93,11 @@ export function PhysicalLibraryView({
         <div className="physical-shelf" aria-hidden>
           <div className="physical-shelf-lip" />
           <div className="physical-shelf-surface" />
-          <div className="physical-shelf-glow" />
         </div>
       </div>
 
       <p className="mt-8 text-center text-[11px] tracking-wide text-[var(--text-muted)]/55">
-        Desliza el cursor por los lomos para previsualizar · Clic para fijar y editar
+        Desliza el cursor por los lomos · Clic para fijar y editar
       </p>
     </div>
   );

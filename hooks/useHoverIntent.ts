@@ -3,20 +3,24 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 
 type UseHoverIntentOptions = {
+  /** Retardo solo al entrar desde “ningún” elemento */
   showDelay?: number;
   hideDelay?: number;
 };
 
 /**
- * Hover con pequeño retardo para transiciones fluidas entre elementos vecinos.
+ * Hover optimizado: cambio instantáneo entre vecinos, retardo mínimo al salir.
  */
 export function useHoverIntent<T extends string | null = string>(
   options: UseHoverIntentOptions = {},
 ) {
-  const { showDelay = 60, hideDelay = 100 } = options;
+  const { showDelay = 0, hideDelay = 40 } = options;
   const [activeId, setActiveId] = useState<T | null>(null);
+  const activeIdRef = useRef<T | null>(null);
   const showTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
   const hideTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
+
+  activeIdRef.current = activeId;
 
   const clearTimers = useCallback(() => {
     if (showTimer.current) clearTimeout(showTimer.current);
@@ -33,15 +37,27 @@ export function useHoverIntent<T extends string | null = string>(
         clearTimeout(hideTimer.current);
         hideTimer.current = null;
       }
-      if (activeId === id) return;
+
+      if (activeIdRef.current !== null && activeIdRef.current !== id) {
+        if (showTimer.current) clearTimeout(showTimer.current);
+        setActiveId(id);
+        return;
+      }
+
+      if (activeIdRef.current === id) return;
 
       if (showTimer.current) clearTimeout(showTimer.current);
+      if (showDelay <= 0) {
+        setActiveId(id);
+        return;
+      }
+
       showTimer.current = setTimeout(() => {
         setActiveId(id);
         showTimer.current = null;
       }, showDelay);
     },
-    [activeId, showDelay],
+    [showDelay],
   );
 
   const leave = useCallback(

@@ -42,9 +42,26 @@ export type Book = {
   /** Porcentaje de lectura (0–100), calculado desde páginas leídas */
   progress: number;
   publisher: string;
+  /** Precio manual opcional para estadísticas de valor */
+  price?: number;
   year?: number;
 };
 
 export type BookMutationResult =
   | { ok: true }
   | { ok: false; errors: Record<string, string> };
+
+export type WishlistPriority = "low" | "medium" | "high";
+
+export type WishlistBook = {
+  id: string;
+  title: string;
+  author: string;
+  cover: string;
+  publisher: string;
+  /** Páginas estimadas del libro deseado */
+  pages: number;
+  price?: number;
+  priority?: WishlistPriority;
+  notes?: string;
+};

@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useMemo, useState } from "react";
+import { useCallback, useMemo } from "react";
 import { useLibrary } from "@/context/LibraryProvider";
 import {
   DEFAULT_LIBRARY_QUERY,
@@ -11,6 +11,7 @@ import {
   type LibraryQuery,
   type LibraryViewMode,
   type SortDirection,
+  type WishlistBookFormState,
 } from "@/lib/library";
 
 export function useLibraryBooks(
@@ -18,16 +19,22 @@ export function useLibraryBooks(
 ) {
   const {
     allBooks,
+    query,
+    setQuery,
+    wishlist,
     addBook: addBookToLibrary,
     updateBook: updateBookInLibrary,
     deleteBook: deleteBookFromLibrary,
+    addWishlistBook: addWishlistBookToLibrary,
+    updateWishlistBook: updateWishlistBookInLibrary,
+    deleteWishlistBook: deleteWishlistBookFromLibrary,
+    moveWishlistBookToCollection,
   } = useLibrary();
-
-  const [query, setQuery] = useState<LibraryQuery>(initialQuery);
+  const activeQuery = query ?? initialQuery;
 
   const books = useMemo(
-    () => resolveLibraryBooks(allBooks, query),
-    [allBooks, query],
+    () => resolveLibraryBooks(allBooks, activeQuery),
+    [allBooks, activeQuery],
   );
 
   const addBook = useCallback(
@@ -45,43 +52,73 @@ export function useLibraryBooks(
     [deleteBookFromLibrary],
   );
 
-  const setSort = useCallback((field: BookSortField, direction?: SortDirection) => {
-    setQuery((prev) => ({
-      ...prev,
-      sort: {
-        field,
-        direction:
-          direction ??
-          (prev.sort?.field === field && prev.sort.direction === "asc"
-            ? "desc"
-            : "asc"),
-      },
-    }));
-  }, []);
+  const addWishlistBook = useCallback(
+    (form: WishlistBookFormState) => addWishlistBookToLibrary(form),
+    [addWishlistBookToLibrary],
+  );
 
-  const setFilters = useCallback((filters: BookFilters) => {
-    setQuery((prev) => ({
-      ...prev,
-      filters: { ...prev.filters, ...filters },
-    }));
-  }, []);
+  const updateWishlistBook = useCallback(
+    (id: string, form: WishlistBookFormState) =>
+      updateWishlistBookInLibrary(id, form),
+    [updateWishlistBookInLibrary],
+  );
 
-  const setView = useCallback((view: LibraryViewMode) => {
-    setQuery((prev) => ({ ...prev, view }));
-  }, []);
+  const deleteWishlistBook = useCallback(
+    (id: string) => deleteWishlistBookFromLibrary(id),
+    [deleteWishlistBookFromLibrary],
+  );
+
+  const setSort = useCallback(
+    (field: BookSortField, direction?: SortDirection) => {
+      setQuery((prev) => ({
+        ...prev,
+        sort: {
+          field,
+          direction:
+            direction ??
+            (prev.sort?.field === field && prev.sort.direction === "asc"
+              ? "desc"
+              : "asc"),
+        },
+      }));
+    },
+    [setQuery],
+  );
+
+  const setFilters = useCallback(
+    (filters: BookFilters) => {
+      setQuery((prev) => ({
+        ...prev,
+        filters: { ...prev.filters, ...filters },
+      }));
+    },
+    [setQuery],
+  );
+
+  const setView = useCallback(
+    (view: LibraryViewMode) => {
+      setQuery((prev) => ({ ...prev, view }));
+    },
+    [setQuery],
+  );
 
   const resetQuery = useCallback(() => {
     setQuery(DEFAULT_LIBRARY_QUERY);
-  }, []);
+  }, [setQuery]);
 
   return {
     books,
     allBooks,
-    query,
+    query: activeQuery,
     setQuery,
+    wishlist,
     addBook,
     updateBook,
     deleteBook,
+    addWishlistBook,
+    updateWishlistBook,
+    deleteWishlistBook,
+    moveWishlistBookToCollection,
     setSort,
     setFilters,
     setView,

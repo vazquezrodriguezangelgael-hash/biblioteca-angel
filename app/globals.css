@@ -92,9 +92,15 @@ body {
 }
 
 /* ——— Vista biblioteca física (lomos estilizados) ——— */
+.physical-library {
+  overflow: visible;
+}
+
 .physical-library-scroll {
   scrollbar-width: thin;
   scrollbar-color: rgba(201, 169, 98, 0.18) transparent;
+  overflow-x: auto;
+  overflow-y: visible;
 }
 
 .physical-library-scroll::-webkit-scrollbar {
@@ -115,8 +121,8 @@ body {
     rgba(20, 18, 16, 0.9) 0%,
     rgba(10, 9, 8, 0.95) 100%
   );
-  overflow: hidden;
-  padding-top: 2.5rem;
+  overflow: visible;
+  padding-top: 1.75rem;
   padding-bottom: 0;
 }
 
@@ -137,7 +143,7 @@ body {
   align-items: flex-end;
   justify-content: center;
   gap: 6px;
-  padding: 13rem 1.5rem 2.75rem;
+  padding: 0 1.5rem 2.5rem;
   overflow: visible;
 }
 
@@ -172,31 +178,16 @@ body {
   border-radius: 2px 2px 0 0;
 }
 
-.physical-shelf-glow {
-  position: absolute;
-  bottom: 100%;
-  left: 10%;
-  right: 10%;
-  height: 3rem;
-  background: radial-gradient(
-    ellipse 70% 100% at 50% 100%,
-    rgba(0, 0, 0, 0.35) 0%,
-    transparent 70%
-  );
-  pointer-events: none;
-}
-
 /* Lomos */
 .book-spine-item {
   position: relative;
   flex-shrink: 0;
   overflow: visible;
-  animation: book-fade-in 0.65s ease-out both;
 }
 
-.book-spine-item.is-revealed,
+.book-spine-item.is-active,
 .book-spine-item.is-selected {
-  z-index: 30;
+  z-index: 2;
 }
 
 .book-spine-trigger {
@@ -206,12 +197,12 @@ body {
   border: none;
   background: none;
   cursor: pointer;
-  transition: transform 0.45s cubic-bezier(0.22, 1, 0.36, 1);
+  transition: transform 0.16s ease-out;
 }
 
-.book-spine-item.is-revealed .book-spine-trigger,
+.book-spine-item.is-active .book-spine-trigger,
 .book-spine-item.is-selected .book-spine-trigger {
-  transform: translateY(-10px);
+  transform: translateY(-5px);
 }
 
 .book-spine-body {
@@ -303,66 +294,44 @@ body {
 
 .book-spine-foot-shadow {
   position: absolute;
-  bottom: 2.5rem;
-  left: 15%;
-  right: 15%;
-  height: 6px;
+  bottom: 0;
+  left: 12%;
+  right: 12%;
+  height: 5px;
   background: radial-gradient(
     ellipse 100% 100% at 50% 50%,
-    rgba(0, 0, 0, 0.5) 0%,
+    rgba(0, 0, 0, 0.4) 0%,
     transparent 70%
   );
   pointer-events: none;
-  transition: opacity 0.4s ease;
 }
 
-.book-spine-item.is-revealed .book-spine-foot-shadow {
-  opacity: 0.35;
-}
-
-/* Panel de portada: no intercepta el cursor al pasar entre libros */
-.book-spine-reveal {
-  position: absolute;
-  bottom: calc(100% + 0.65rem);
-  left: 50%;
-  z-index: 40;
+/* Preview flotante (portal → body, sin recorte) */
+.spine-floating-preview {
+  position: fixed;
+  z-index: 200;
   width: 10.5rem;
   pointer-events: none;
   opacity: 0;
-  visibility: hidden;
-  transform: translateX(-50%) translateY(10px) scale(0.97);
-  transition:
-    opacity 0.32s cubic-bezier(0.22, 1, 0.36, 1),
-    transform 0.32s cubic-bezier(0.22, 1, 0.36, 1),
-    visibility 0.32s;
-  will-change: opacity, transform;
+  transform: translate(-50%, calc(-100% - 10px));
+  transition: opacity 0.14s ease-out;
 }
 
-.book-spine-reveal.is-visible {
+.spine-floating-preview.is-visible {
   opacity: 1;
-  visibility: visible;
-  transform: translateX(-50%) translateY(0) scale(1);
 }
 
-/* Solo al fijar (clic) el panel acepta interacción */
-.book-spine-reveal.is-pinned {
+.spine-floating-preview.is-pinned {
   pointer-events: auto;
-  z-index: 50;
-}
-
-.book-spine-reveal.is-pinned .book-spine-reveal-actions {
-  pointer-events: auto;
+  z-index: 210;
 }
 
 .book-spine-reveal-card {
   overflow: hidden;
   border-radius: 10px;
   border: 1px solid rgba(201, 169, 98, 0.18);
-  background: rgba(14, 12, 10, 0.96);
-  backdrop-filter: blur(12px);
-  box-shadow:
-    0 20px 50px rgba(0, 0, 0, 0.55),
-    0 0 0 1px rgba(255, 255, 255, 0.04) inset;
+  background: rgba(14, 12, 10, 0.97);
+  box-shadow: 0 12px 32px rgba(0, 0, 0, 0.45);
 }
 
 .book-spine-reveal-cover {
@@ -388,16 +357,11 @@ body {
   box-shadow: 4px 4px 8px rgba(0, 0, 0, 0.2);
 }
 
-.physical-library-scroll {
-  overflow-y: visible;
-}
-
 @media (prefers-reduced-motion: reduce) {
   .animate-modal-in {
     animation: none;
   }
-  .book-item,
-  .book-spine-item {
+  .book-item {
     animation: none;
   }
 
@@ -407,16 +371,12 @@ body {
   }
 
   .book-spine-trigger,
-  .book-spine-reveal {
+  .spine-floating-preview {
     transition: none !important;
   }
 
-  .book-spine-item.is-revealed .book-spine-trigger,
+  .book-spine-item.is-active .book-spine-trigger,
   .book-spine-item.is-selected .book-spine-trigger {
-    transform: translateY(-4px);
-  }
-
-  .book-spine-reveal.is-visible {
-    transform: translateX(-50%) translateY(0);
+    transform: translateY(-3px);
   }
 }

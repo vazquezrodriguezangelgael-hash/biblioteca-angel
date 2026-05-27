@@ -1,14 +1,14 @@
 "use client";
 
+import { memo, useMemo } from "react";
 import type { Book } from "@/lib/library";
 import { formatProgress, spineStyleForBook } from "@/lib/library";
-import { SpineCoverReveal } from "./SpineCoverReveal";
 
 type BookSpineItemProps = {
   book: Book;
-  index: number;
+  isActive: boolean;
   isSelected: boolean;
-  showPreview: boolean;
+  registerAnchor: (id: string, el: HTMLButtonElement | null) => void;
   hoverHandlers: {
     onMouseEnter: () => void;
     onMouseLeave: () => void;
@@ -16,42 +16,26 @@ type BookSpineItemProps = {
     onBlur: () => void;
   };
   onSelect: (book: Book) => void;
-  onEdit: (book: Book) => void;
-  onDelete: (book: Book) => void;
 };
 
-export function BookSpineItem({
+function BookSpineItemComponent({
   book,
-  index,
+  isActive,
   isSelected,
-  showPreview,
+  registerAnchor,
   hoverHandlers,
   onSelect,
-  onEdit,
-  onDelete,
 }: BookSpineItemProps) {
-  const spine = spineStyleForBook(book);
-  const isHighlighted = showPreview || isSelected;
+  const spine = useMemo(() => spineStyleForBook(book), [book.id, book.pages]);
 
   return (
     <article
-      className={`book-spine-item ${isHighlighted ? "is-revealed" : ""} ${isSelected ? "is-selected" : ""}`}
-      style={{
-        width: spine.widthPx,
-        animationDelay: `${index * 45}ms`,
-      }}
+      className={`book-spine-item ${isActive ? "is-active" : ""} ${isSelected ? "is-selected" : ""}`}
+      style={{ width: spine.widthPx }}
     >
-      <SpineCoverReveal
-        book={book}
-        accent={spine.accent}
-        visible={isHighlighted}
-        pinned={isSelected}
-        onEdit={() => onEdit(book)}
-        onDelete={() => onDelete(book)}
-      />
-
       <button
         type="button"
+        ref={(el) => registerAnchor(book.id, el)}
         className="book-spine-trigger"
         onClick={() => onSelect(book)}
         aria-pressed={isSelected}
@@ -101,3 +85,5 @@ export function BookSpineItem({
     </article>
   );
 }
+
+export const BookSpineItem = memo(BookSpineItemComponent);

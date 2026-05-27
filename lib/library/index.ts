@@ -7,6 +7,8 @@ export type {
   LibraryQuery,
   LibraryViewMode,
   SortDirection,
+  WishlistBook,
+  WishlistPriority,
 } from "./types";
 
 export { BOOKS } from "./books-data";
@@ -18,14 +20,30 @@ export {
   type BookFormErrors,
   type BookFormState,
 } from "./book-form";
+export {
+  EMPTY_WISHLIST_BOOK_FORM,
+  normalizeWishlistBookFormState,
+  updateWishlistBookFromForm,
+  validateWishlistBookForm,
+  wishlistBookFromForm,
+  wishlistBookToFormState,
+  type WishlistBookFormErrors,
+  type WishlistBookFormState,
+} from "./wishlist-form";
 export { toControlledInputValue } from "./form-input";
 export {
   bookToFormState,
   normalizeBook,
   normalizeBookFormState,
   normalizeFormErrors,
+  normalizeWishlistBook,
   safeString,
 } from "./normalize";
+export {
+  formatMoney,
+  getLibraryValueStats,
+  type LibraryValueStats,
+} from "./stats";
 export {
   clampProgress,
   coverFromIsbn,
@@ -56,6 +74,17 @@ export {
   filterBooks,
   sortBooks,
 } from "./query";
+export {
+  clearLibraryState,
+  createDefaultLibraryState,
+  LIBRARY_STORAGE_KEY,
+  LIBRARY_STORAGE_VERSION,
+  loadLibraryState,
+  normalizeLibraryQuery,
+  normalizeLibraryState,
+  saveLibraryState,
+  type LibraryPersistedState,
+} from "./persistence";
 export {
   DEFAULT_VIEW_MODE,
   isLibraryViewMode,

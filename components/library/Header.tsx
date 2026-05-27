@@ -26,7 +26,7 @@ export function Header() {
           <NavLink href="#mi-biblioteca" active>
             Biblioteca
           </NavLink>
-          <NavLink href="#mi-biblioteca">Colección</NavLink>
+          <NavLink href="#wishlist">Wishlist</NavLink>
         </nav>
       </div>
     </header>

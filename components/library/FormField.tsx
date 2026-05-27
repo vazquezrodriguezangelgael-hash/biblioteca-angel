@@ -10,6 +10,7 @@ type FormFieldProps = {
   hint?: string;
   min?: number;
   max?: number;
+  step?: string;
   onChange: (value: string) => void;
 };
 
@@ -23,6 +24,7 @@ export function FormField({
   hint,
   min,
   max,
+  step,
   onChange,
 }: FormFieldProps) {
   const safeValue = toControlledInputValue(value);
@@ -43,6 +45,7 @@ export function FormField({
         placeholder={placeholder}
         min={min}
         max={max}
+        step={step}
         onChange={(e) => onChange(toControlledInputValue(e.target.value))}
         className={`w-full rounded-md border bg-[var(--bg-primary)] px-3.5 py-2.5 text-sm text-[var(--text-primary)] placeholder:text-[var(--text-muted)]/40 outline-none transition-colors focus:border-[var(--accent)]/50 focus:ring-1 focus:ring-[var(--accent)]/20 ${
           error

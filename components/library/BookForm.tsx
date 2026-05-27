@@ -20,6 +20,7 @@ const TEXT_FIELDS: {
   placeholder: string;
   min?: number;
   max?: number;
+  step?: string;
 }[] = [
   { name: "title", label: "Título", type: "text", placeholder: "Ej. Cien años de soledad" },
   { name: "author", label: "Autor", type: "text", placeholder: "Ej. Gabriel García Márquez" },
@@ -31,6 +32,14 @@ const TEXT_FIELDS: {
     type: "number",
     placeholder: "0",
     min: 0,
+  },
+  {
+    name: "price",
+    label: "Precio opcional",
+    type: "number",
+    placeholder: "0.00",
+    min: 0,
+    step: "0.01",
   },
 ];
 
@@ -80,7 +89,7 @@ export function BookForm({
         error={errors.cover}
       />
 
-      {TEXT_FIELDS.map(({ name, label, type, placeholder, min, max }) => (
+      {TEXT_FIELDS.map(({ name, label, type, placeholder, min, max, step }) => (
         <FormField
           key={name}
           id={name}
@@ -91,6 +100,7 @@ export function BookForm({
           error={errors[name]}
           hint={name === "pagesRead" ? progressHint : undefined}
           min={min}
+          step={step}
           max={
             name === "pagesRead" && form.pages
               ? Number(form.pages)

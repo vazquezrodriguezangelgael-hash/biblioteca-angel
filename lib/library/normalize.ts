@@ -2,7 +2,7 @@ import { clampProgress, getPagesReadCount } from "./book-utils";
 import type { BookFormState } from "./book-form";
 import { EMPTY_BOOK_FORM } from "./book-form";
 import { toControlledInputValue } from "./form-input";
-import type { Book } from "./types";
+import type { Book, WishlistBook, WishlistPriority } from "./types";
 
 const DEFAULT_PAGES_READ = "0";
 
@@ -14,6 +14,19 @@ export function safeString(value: unknown, fallback = ""): string {
 function safePositiveInt(value: unknown, fallback = 0): number {
   if (typeof value !== "number" || !Number.isFinite(value)) return fallback;
   return Math.max(0, Math.round(value));
+}
+
+function safeOptionalMoney(value: unknown): number | undefined {
+  if (value == null || value === "") return undefined;
+  const parsed = typeof value === "number" ? value : Number(value);
+  if (!Number.isFinite(parsed) || parsed < 0) return undefined;
+  return Math.round(parsed * 100) / 100;
+}
+
+function safePriority(value: unknown): WishlistPriority | undefined {
+  return value === "low" || value === "medium" || value === "high"
+    ? value
+    : undefined;
 }
 
 /**
@@ -47,6 +60,7 @@ export function normalizeBookFormState(
     publisher: toControlledInputValue(base.publisher),
     pages: hasValidPages ? String(Math.round(pagesNum)) : pagesRaw,
     pagesRead,
+    price: toControlledInputValue(base.price),
     cover: toControlledInputValue(base.cover),
   };
 }
@@ -69,7 +83,32 @@ export function normalizeBook(book: Partial<Book> & { id?: string }): Book {
     cover: toControlledInputValue(book.cover),
     pages: Math.max(1, pages),
     progress,
+    ...(safeOptionalMoney(book.price) != null
+      ? { price: safeOptionalMoney(book.price) }
+      : {}),
     ...(book.year != null && Number.isFinite(book.year) ? { year: book.year } : {}),
+  };
+}
+
+export function normalizeWishlistBook(
+  book: Partial<WishlistBook> & { id?: string },
+): WishlistBook {
+  const pages = safePositiveInt(book.pages, 1) || 1;
+  const price = safeOptionalMoney(book.price);
+  const priority = safePriority(book.priority);
+
+  return {
+    id: toControlledInputValue(book.id, `wishlist-${Date.now()}`),
+    title: toControlledInputValue(book.title, "Sin título"),
+    author: toControlledInputValue(book.author, "Autor desconocido"),
+    publisher: toControlledInputValue(book.publisher, "Editorial desconocida"),
+    cover: toControlledInputValue(book.cover),
+    pages: Math.max(1, pages),
+    ...(price != null ? { price } : {}),
+    ...(priority ? { priority } : {}),
+    ...(toControlledInputValue(book.notes).trim()
+      ? { notes: toControlledInputValue(book.notes).trim() }
+      : {}),
   };
 }
 
@@ -89,6 +128,7 @@ export function bookToFormState(
     publisher: normalized.publisher,
     pages: String(normalized.pages),
     pagesRead: String(pagesReadCount),
+    price: normalized.price != null ? String(normalized.price) : "",
     cover: normalized.cover,
   });
 }

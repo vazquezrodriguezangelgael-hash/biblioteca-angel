@@ -9,6 +9,7 @@ export type BookFormState = {
   publisher: string;
   pages: string;
   pagesRead: string;
+  price: string;
   cover: string;
 };
 
@@ -18,6 +19,7 @@ export const EMPTY_BOOK_FORM: BookFormState = {
   publisher: "",
   pages: "",
   pagesRead: "0",
+  price: "",
   cover: "",
 };
 
@@ -50,6 +52,11 @@ export function validateBookForm(
   const coverError = coverValidationMessage(f.cover);
   if (coverError) errors.cover = coverError;
 
+  const price = Number(f.price);
+  if (f.price.trim() && (Number.isNaN(price) || price < 0)) {
+    errors.price = "Indica un precio válido o deja el campo vacío";
+  }
+
   return Object.keys(errors).length > 0 ? errors : null;
 }
 
@@ -70,6 +77,7 @@ export function bookFromForm(
     cover: f.cover.trim(),
     pages,
     progress: progressFromPagesRead(read, pages),
+    price: f.price.trim() ? Number(f.price) : undefined,
   });
 }
 
