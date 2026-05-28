@@ -33,8 +33,9 @@ export function BookCoverCard({
           <CoverImage
             src={book.cover}
             alt={`Portada de ${book.title}`}
+            fit="contain"
             sizes="(max-width: 640px) 50vw, (max-width: 1024px) 33vw, 240px"
-            className="object-cover transition-transform duration-700 ease-out group-hover:scale-[1.04]"
+            className="transition-transform duration-700 ease-out group-hover:scale-[1.02]"
             onError={() => setImageError(true)}
             priority={index < 4}
           />

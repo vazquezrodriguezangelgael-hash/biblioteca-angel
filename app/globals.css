@@ -1,15 +1,118 @@
 @import "tailwindcss";
 
+/* ═══════════════════════════════════════════════════════════
+   TEMAS VISUALES
+   Aplicados vía data-theme="<id>" en <html>.
+   El tema "dark-elegant" es el default (variables en :root).
+   ═══════════════════════════════════════════════════════════ */
+
 :root {
+  /* ——— Paleta base: Oscuro elegante (default) ——— */
   --bg-primary: #0a0908;
   --bg-elevated: #141210;
+  --bg-overlay: rgba(10, 9, 8, 0.97);
   --text-primary: #f5f0e8;
   --text-muted: #8a8478;
   --accent: #c9a962;
+  --accent-subtle: rgba(201, 169, 98, 0.13);
   --border-subtle: rgba(245, 240, 232, 0.06);
   --shadow-book: 0 8px 24px rgba(0, 0, 0, 0.45), 0 2px 6px rgba(0, 0, 0, 0.3);
   --shadow-book-hover: 0 20px 40px rgba(0, 0, 0, 0.55),
     0 8px 16px rgba(201, 169, 98, 0.08);
+
+  /* ——— Duraciones de animación (sobreescritas por data-animation) ——— */
+  --dur-fade: 0.55s;
+  --dur-modal: 0.28s;
+  --dur-tab: 0.18s;
+  --dur-spine: 0.16s;
+  --dur-preview: 0.14s;
+}
+
+/* ——— Tema: Biblioteca cálida ——— */
+:root[data-theme="warm-library"] {
+  --bg-primary: #0f0905;
+  --bg-elevated: #1e1409;
+  --bg-overlay: rgba(12, 8, 3, 0.97);
+  --text-primary: #f0e4cc;
+  --text-muted: #9e886c;
+  --accent: #d4883a;
+  --accent-subtle: rgba(212, 136, 58, 0.12);
+  --border-subtle: rgba(240, 228, 204, 0.07);
+  --shadow-book: 0 8px 24px rgba(0, 0, 0, 0.5), 0 2px 6px rgba(0, 0, 0, 0.35);
+  --shadow-book-hover: 0 20px 40px rgba(0, 0, 0, 0.6),
+    0 8px 16px rgba(212, 136, 58, 0.1);
+}
+
+/* ——— Tema: Papel crema ——— */
+:root[data-theme="cream-paper"] {
+  --bg-primary: #f5f0e2;
+  --bg-elevated: #ece4cc;
+  --bg-overlay: rgba(245, 240, 226, 0.97);
+  --text-primary: #2c2018;
+  --text-muted: #7e6e54;
+  --accent: #8a6030;
+  --accent-subtle: rgba(138, 96, 48, 0.1);
+  --border-subtle: rgba(44, 32, 24, 0.1);
+  --shadow-book: 0 4px 14px rgba(90, 60, 30, 0.18), 0 1px 4px rgba(90, 60, 30, 0.1);
+  --shadow-book-hover: 0 10px 28px rgba(90, 60, 30, 0.24),
+    0 4px 8px rgba(90, 60, 30, 0.12);
+}
+
+/* ——— Tema: Minimalista claro ——— */
+:root[data-theme="minimal-light"] {
+  --bg-primary: #f8f7f5;
+  --bg-elevated: #eeecea;
+  --bg-overlay: rgba(248, 247, 245, 0.97);
+  --text-primary: #1c1a18;
+  --text-muted: #6c6a66;
+  --accent: #3c3830;
+  --accent-subtle: rgba(60, 56, 48, 0.08);
+  --border-subtle: rgba(28, 26, 24, 0.09);
+  --shadow-book: 0 2px 12px rgba(0, 0, 0, 0.09), 0 1px 3px rgba(0, 0, 0, 0.05);
+  --shadow-book-hover: 0 8px 24px rgba(0, 0, 0, 0.14),
+    0 3px 6px rgba(0, 0, 0, 0.07);
+}
+
+/* ═══════════════════════════════════════════════════════════
+   INTENSIDAD DE ANIMACIONES
+   Aplicada vía data-animation="<level>" en <html>.
+   ═══════════════════════════════════════════════════════════ */
+
+:root[data-animation="reduced"] {
+  --dur-fade: 0.15s;
+  --dur-modal: 0.1s;
+  --dur-tab: 0.06s;
+  --dur-spine: 0.07s;
+  --dur-preview: 0.05s;
+}
+
+:root[data-animation="none"] {
+  --dur-fade: 0.001s;
+  --dur-modal: 0.001s;
+  --dur-tab: 0.001s;
+  --dur-spine: 0.001s;
+  --dur-preview: 0.001s;
+}
+
+/* ═══════════════════════════════════════════════════════════
+   TRANSICIÓN SUAVE AL CAMBIAR DE TEMA
+   La clase .theme-transitioning se añade/quita brevemente en JS.
+   Sólo afecta propiedades de color para no interferir con
+   animaciones de transform o opacity en curso.
+   ═══════════════════════════════════════════════════════════ */
+
+html.theme-transitioning body,
+html.theme-transitioning header,
+html.theme-transitioning nav,
+html.theme-transitioning main,
+html.theme-transitioning footer,
+html.theme-transitioning section,
+html.theme-transitioning .physical-library-room,
+html.theme-transitioning .book-spine-reveal-card {
+  transition:
+    background-color 0.32s ease,
+    border-color 0.32s ease,
+    color 0.22s ease !important;
 }
 
 body {
@@ -95,8 +198,9 @@ label {
     - backwards: aplica el estado FROM durante el delay (opacity 0 antes de animar)
     - NO aplica forwards fill: tras la animación el elemento vuelve a sus valores naturales (opacity 1, transform none)
     Esto evita dejar transform activo permanentemente, que crearía stacking contexts que bloquean pointer events.
+    La duración usa --dur-fade para respetar la preferencia de animaciones del usuario.
   */
-  animation: book-fade-in 0.55s ease-out backwards;
+  animation: book-fade-in var(--dur-fade) ease-out backwards;
 }
 
 @keyframes modal-in {
@@ -111,7 +215,7 @@ label {
 }
 
 .animate-modal-in {
-  animation: modal-in 0.28s ease-out backwards;
+  animation: modal-in var(--dur-modal) ease-out backwards;
 }
 
 @keyframes app-tab-in {
@@ -128,29 +232,14 @@ label {
     Solo opacity, sin transform: elimina cualquier posibilidad de crear un stacking context
     que desplace hit-areas o interfiera con position:fixed/z-index del resto de la UI.
     fill-mode: backwards: aplica opacity:0 antes del primer frame sin persistir nada post-animación.
+    La duración usa --dur-tab para respetar la preferencia de animaciones del usuario.
   */
-  animation: app-tab-in 0.18s ease-out backwards;
+  animation: app-tab-in var(--dur-tab) ease-out backwards;
 }
 
-/* ——— Vista biblioteca física (lomos estilizados) ——— */
+/* ——— Vista biblioteca física — estantería vertical multi-fila ——— */
 .physical-library {
   overflow: visible;
-}
-
-.physical-library-scroll {
-  scrollbar-width: thin;
-  scrollbar-color: rgba(201, 169, 98, 0.18) transparent;
-  overflow-x: auto;
-  overflow-y: visible;
-}
-
-.physical-library-scroll::-webkit-scrollbar {
-  height: 4px;
-}
-
-.physical-library-scroll::-webkit-scrollbar-thumb {
-  background: rgba(201, 169, 98, 0.18);
-  border-radius: 2px;
 }
 
 .physical-library-room {
@@ -159,38 +248,51 @@ label {
   border: 1px solid var(--border-subtle);
   background: linear-gradient(
     180deg,
-    rgba(20, 18, 16, 0.9) 0%,
-    rgba(10, 9, 8, 0.95) 100%
+    rgba(22, 19, 16, 0.92) 0%,
+    rgba(11, 9, 8, 0.97) 100%
   );
-  overflow: visible;
-  padding-top: 1.75rem;
+  /*
+    overflow: hidden clips el contenido al borde redondeado.
+    La preview flotante usa position:fixed en portal → document.body,
+    por lo que no se ve afectada por este clip.
+  */
+  overflow: hidden;
   padding-bottom: 0;
 }
 
 .physical-library-wall {
   position: absolute;
   inset: 0;
-  background: radial-gradient(
-    ellipse 90% 60% at 50% 20%,
-    rgba(201, 169, 98, 0.04) 0%,
-    transparent 55%
-  );
+  /* Luz cálida cenital en la parte superior + sombra de base */
+  background:
+    radial-gradient(ellipse 80% 28% at 50% 0%, rgba(201, 169, 98, 0.055) 0%, transparent 65%),
+    radial-gradient(ellipse 60% 18% at 50% 100%, rgba(0, 0, 0, 0.28) 0%, transparent 60%);
   pointer-events: none;
 }
 
 .physical-library-row {
   display: flex;
-  min-width: min-content;
   align-items: flex-end;
   justify-content: center;
   gap: 6px;
-  padding: 0 1.5rem 2.5rem;
+  /*
+    padding-top: espacio de pared entre el estante anterior y los lomos.
+    Permite el lift de translateY(-5px) sin ser recortado por el room.
+    Sin padding-bottom: la superficie del estante es el suelo visual.
+  */
+  padding: 1.75rem 1.5rem 0;
   overflow: visible;
+}
+
+/* El primer estante tiene más espacio superior (cabecera del libreo) */
+.physical-library-row--first {
+  padding-top: 2.5rem;
 }
 
 .physical-shelf {
   position: relative;
   height: 1.25rem;
+  /* Ligera superposición para que los lomos parezcan apoyarse en el estante */
   margin-top: -0.25rem;
 }
 
@@ -202,7 +304,10 @@ label {
     #1c1814 100%
   );
   border-top: 1px solid rgba(201, 169, 98, 0.12);
-  box-shadow: 0 -1px 0 rgba(255, 255, 255, 0.03) inset;
+  /* Brillo interior + sombra que el estante proyecta sobre la pared inferior */
+  box-shadow:
+    0 -1px 0 rgba(255, 255, 255, 0.035) inset,
+    0 5px 18px rgba(0, 0, 0, 0.42);
 }
 
 .physical-shelf-lip {
@@ -238,7 +343,7 @@ label {
   border: none;
   background: none;
   cursor: pointer;
-  transition: transform 0.16s ease-out;
+  transition: transform var(--dur-spine) ease-out;
 }
 
 .book-spine-item.is-active .book-spine-trigger,
@@ -347,15 +452,26 @@ label {
   pointer-events: none;
 }
 
-/* Preview flotante (portal → body, sin recorte) */
+/* Preview flotante (portal → body, posición fija, sin recorte) */
 .spine-floating-preview {
   position: fixed;
   z-index: 200;
   width: 10.5rem;
   pointer-events: none;
   opacity: 0;
+  /* above (default): la parte inferior de la tarjeta queda sobre el lomo */
   transform: translate(-50%, calc(-100% - 10px));
-  transition: opacity 0.14s ease-out;
+  transition: opacity var(--dur-preview) ease-out;
+}
+
+/* below: cuando el lomo está cerca del borde superior del viewport */
+.spine-floating-preview.is-below {
+  transform: translate(-50%, 0);
+}
+
+/* Ocultar flecha cuando la tarjeta aparece debajo del lomo */
+.spine-floating-preview.is-below .book-spine-reveal-arrow {
+  display: none;
 }
 
 .spine-floating-preview.is-visible {
@@ -399,14 +515,13 @@ label {
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .animate-modal-in {
-    animation: none;
-  }
-  .app-tab-panel {
-    animation: none;
-  }
-  .book-item {
-    animation: none;
+  /* OS-level motion reduction overrides data-animation with instant transitions */
+  :root {
+    --dur-fade: 0.001s;
+    --dur-modal: 0.001s;
+    --dur-tab: 0.001s;
+    --dur-spine: 0.001s;
+    --dur-preview: 0.001s;
   }
 
   .book-cover-wrapper,
@@ -414,13 +529,119 @@ label {
     transition: none !important;
   }
 
-  .book-spine-trigger,
-  .spine-floating-preview {
-    transition: none !important;
-  }
-
   .book-spine-item.is-active .book-spine-trigger,
   .book-spine-item.is-selected .book-spine-trigger {
     transform: translateY(-3px);
   }
+}
+
+/* =====================================================================
+   ATMOSPHERIC BACKGROUND SYSTEM
+   ===================================================================== */
+
+/*
+ * .app-atmosphere is placed on the root app wrapper div.
+ * For gradient presets it receives a translucent background-image layer
+ * that sits on top of --bg-primary and glows through glass/translucent
+ * navigation elements.
+ * For the custom-image preset the wrapper becomes a stacking context
+ * (position:relative; z-index:1) so the blurred fixed image layer
+ * (.bg-custom-layer, z-index:-1) paints behind the content.
+ *
+ * The gradient presets use background-attachment:fixed so the glow
+ * stays anchored to the viewport while content scrolls.
+ */
+
+/* — Custom image: elevate wrapper to sit above the fixed image layer — */
+:root[data-bg="custom"] .app-atmosphere {
+  position: relative;
+  z-index: 1;
+}
+
+/* — Gradient preset: Biblioteca cálida (amber / warm wood) — */
+:root[data-bg="warm-library"] .app-atmosphere {
+  background-image:
+    radial-gradient(ellipse 130% 65% at 12% 8%,  rgba(180, 85, 12, 0.46) 0%, transparent 56%),
+    radial-gradient(ellipse 100% 75% at 88% 94%, rgba(120, 52, 5,  0.28) 0%, transparent 52%);
+    background-attachment: scroll;
+}
+
+/* — Gradient preset: Madera oscura (deep mahogany) — */
+:root[data-bg="dark-wood"] .app-atmosphere {
+  background-image:
+    radial-gradient(ellipse 150% 55% at 100% 50%, rgba(90, 35, 8,  0.52) 0%, transparent 52%),
+    radial-gradient(ellipse 100% 90% at 0%   100%, rgba(60, 20, 4,  0.32) 0%, transparent 48%);
+    background-attachment: scroll;
+}
+
+/* — Gradient preset: Papel vintage (sepia / warm gold) — */
+:root[data-bg="vintage-paper"] .app-atmosphere {
+  background-image:
+    radial-gradient(ellipse 120% 90% at 50% 55%, rgba(145, 98, 30, 0.40) 0%, transparent 58%),
+    radial-gradient(ellipse 70%  60% at 15% 10%, rgba(100, 65, 18, 0.22) 0%, transparent 48%);
+    background-attachment: scroll;
+}
+
+/* — Gradient preset: Noche minimalista (cool deep blue) — */
+:root[data-bg="minimal-night"] .app-atmosphere {
+  background-image:
+    radial-gradient(ellipse 130% 55% at 50% 0%,  rgba(15, 35, 105, 0.52) 0%, transparent 52%),
+    radial-gradient(ellipse 80%  75% at 92% 95%, rgba(5,  15, 52,  0.26) 0%, transparent 48%);
+    background-attachment: scroll;
+}
+
+/* — Gradient preset: Lluvia suave (steel blue / slate) — */
+:root[data-bg="soft-rain"] .app-atmosphere {
+  background-image:
+    radial-gradient(ellipse 140% 65% at 18% 82%, rgba(20, 55, 82,  0.48) 0%, transparent 52%),
+    radial-gradient(ellipse 100% 55% at 82% 8%,  rgba(14, 38, 65,  0.28) 0%, transparent 48%);
+    background-attachment: scroll;
+}
+
+/* — Gradient preset: Tonos crema (warm ivory / mocha) — */
+:root[data-bg="cream-tones"] .app-atmosphere {
+  background-image:
+    radial-gradient(ellipse 120% 75% at 62% 82%, rgba(152, 102, 46, 0.38) 0%, transparent 54%),
+    radial-gradient(ellipse 80%  60% at 18% 18%, rgba(100, 65,  26, 0.22) 0%, transparent 46%);
+    background-attachment: scroll;
+}
+
+/* ——— Custom image layer (blurred fixed div, only rendered for "custom") ——— */
+
+.bg-custom-layer {
+  position: fixed;
+  inset: 0;
+  pointer-events: none;
+  overflow: hidden;
+  /* z-index:-1 sits inside the app-atmosphere stacking context (z:1) so it
+     renders above the body canvas but below every content element. */
+  z-index: -1;
+}
+
+.bg-custom-layer__image {
+  position: absolute;
+  /* Extend slightly beyond bounds to hide blur-edge halos */
+  inset: -6%;
+  background-image: var(--bg-custom-url, none);
+  background-size: cover;
+  background-position: center;
+  filter: blur(10) brightness(0.55);
+}
+
+.bg-custom-layer__overlay {
+  position: absolute;
+  inset: 0;
+  /* Dark veil: keeps text readable while letting texture breathe through */
+  background: rgba(5, 4, 3, 0.72);
+}
+
+/* Smooth background transitions (reuse .theme-transitioning hook) */
+html.theme-transitioning .app-atmosphere {
+  transition: background-image 0.001s, background-color 0.32s ease !important;
+}
+
+/* On reduced-motion or animation:none, disable atmosphere transitions */
+@media (prefers-reduced-motion: reduce) {
+  .app-atmosphere { background-attachment: scroll !important; }
+  .bg-custom-layer__image { filter: brightness(0.55) !important; }
 }

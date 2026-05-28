@@ -1,5 +1,5 @@
 import { coverValidationMessage } from "./cover";
-import { progressFromPagesRead } from "./book-utils";
+import { generateBookId, progressFromPagesRead } from "./book-utils";
 import { normalizeBook, normalizeBookFormState } from "./normalize";
 import type { Book } from "./types";
 
@@ -62,15 +62,31 @@ export function validateBookForm(
 
 export function bookFromForm(
   form: BookFormState | Partial<BookFormState>,
-  existingBooks: Book[],
+  /*
+   * _existingBooks se mantiene por compatibilidad con el código existente que
+   * pasa `prev` como segundo argumento, pero ya NO se usa para generar el ID:
+   * el conteo de libros nunca fue un componente de unicidad confiable.
+   */
+  _existingBooks: Book[] = [],
   existingId?: string,
 ): Book {
   const f = normalizeBookFormState(form);
   const pages = Math.round(Number(f.pages));
   const read = Math.round(Number(f.pagesRead));
 
+  /*
+   * Usamos el existingId si se proporcionó (operación de actualización).
+   * Para libros nuevos generamos un UUID criptográfico, que garantiza unicidad
+   * incluso ante adiciones rápidas en el mismo milisegundo o dentro del mismo
+   * batch de actualizaciones de estado de React.
+   */
+  const id =
+    typeof existingId === "string" && existingId.trim().length > 0
+      ? existingId.trim()
+      : generateBookId();
+
   return normalizeBook({
-    id: existingId ?? `book-${Date.now()}-${existingBooks.length}`,
+    id,
     title: f.title.trim(),
     author: f.author.trim(),
     publisher: f.publisher.trim(),

@@ -1,4 +1,4 @@
-import { clampProgress, getPagesReadCount } from "./book-utils";
+import { clampProgress, generateBookId, generateWishlistId, getPagesReadCount } from "./book-utils";
 import type { BookFormState } from "./book-form";
 import { EMPTY_BOOK_FORM } from "./book-form";
 import { toControlledInputValue } from "./form-input";
@@ -70,10 +70,23 @@ export function normalizeBook(book: Partial<Book> & { id?: string }): Book {
   const pages = safePositiveInt(book.pages, 1) || 1;
   const progress = clampProgress(safePositiveInt(book.progress, 0));
 
-  const id = toControlledInputValue(
-    book.id,
-    `book-${Date.now()}`,
-  );
+  /*
+   * toControlledInputValue("", fallback) devuelve "" en lugar del fallback porque
+   * el string vacío no es null ni undefined. Si un libro tuviese id: "", todos los
+   * libros con el mismo ID vacío se borrarían/actualizarían a la vez.
+   *
+   * En su lugar: sólo aceptamos el id existente si es un string no vacío que
+   * no sea uno de los valores-trampa de JavaScript serializado ("undefined", "NaN").
+   * En cualquier otro caso generamos un UUID único.
+   */
+  const rawId = book.id;
+  const id =
+    typeof rawId === "string" &&
+    rawId.trim().length > 0 &&
+    rawId !== "undefined" &&
+    rawId !== "NaN"
+      ? rawId.trim()
+      : generateBookId();
 
   return {
     id,
@@ -97,8 +110,17 @@ export function normalizeWishlistBook(
   const price = safeOptionalMoney(book.price);
   const priority = safePriority(book.priority);
 
+  const rawId = book.id;
+  const id =
+    typeof rawId === "string" &&
+    rawId.trim().length > 0 &&
+    rawId !== "undefined" &&
+    rawId !== "NaN"
+      ? rawId.trim()
+      : generateWishlistId();
+
   return {
-    id: toControlledInputValue(book.id, `wishlist-${Date.now()}`),
+    id,
     title: toControlledInputValue(book.title, "Sin título"),
     author: toControlledInputValue(book.author, "Autor desconocido"),
     publisher: toControlledInputValue(book.publisher, "Editorial desconocida"),

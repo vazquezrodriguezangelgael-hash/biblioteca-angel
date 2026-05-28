@@ -3,6 +3,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useFloatingAnchorPosition } from "@/hooks/useFloatingAnchorPosition";
 import { useHoverIntent } from "@/hooks/useHoverIntent";
+import { useShelfRows } from "@/hooks/useShelfRows";
 import type { Book } from "@/lib/library";
 import { BookSpineItem } from "./BookSpineItem";
 import { SpineFloatingPreview } from "./SpineFloatingPreview";
@@ -19,7 +20,7 @@ export function PhysicalLibraryView({
   onDelete,
 }: PhysicalLibraryViewProps) {
   const [selectedId, setSelectedId] = useState<string | null>(null);
-  const containerRef = useRef<HTMLDivElement>(null);
+  const outerRef = useRef<HTMLDivElement>(null);
   const anchorsRef = useRef<Map<string, HTMLButtonElement>>(new Map());
 
   const { activeId: hoveredId, bind, clear } = useHoverIntent<string>({
@@ -45,22 +46,24 @@ export function PhysicalLibraryView({
     setSelectedId((prev) => (prev === book.id ? null : book.id));
   }, []);
 
+  /* Distributes books across shelf rows based on the container's measured width */
+  const { rows, containerRef } = useShelfRows(books);
+
   useEffect(() => {
     const handleOutsidePointer = (event: PointerEvent) => {
-      if (!containerRef.current?.contains(event.target as Node)) {
+      if (!outerRef.current?.contains(event.target as Node)) {
         const pinnedPanel = document.querySelector(".spine-floating-preview.is-pinned");
         if (pinnedPanel?.contains(event.target as Node)) return;
         setSelectedId(null);
         clear();
       }
     };
-    // pointerdown captura tanto mouse como touch, a diferencia de mousedown
     document.addEventListener("pointerdown", handleOutsidePointer);
     return () => document.removeEventListener("pointerdown", handleOutsidePointer);
   }, [clear]);
 
   return (
-    <div ref={containerRef} className="physical-library mt-8">
+    <div ref={outerRef} className="physical-library mt-8">
       {previewBook && position && (
         <SpineFloatingPreview
           book={previewBook}
@@ -72,32 +75,41 @@ export function PhysicalLibraryView({
         />
       )}
 
-      <div className="physical-library-room">
+      <div ref={containerRef} className="physical-library-room">
         <div className="physical-library-wall" aria-hidden />
 
-        <div className="physical-library-scroll -mx-5 overflow-x-auto overflow-y-visible px-5 sm:-mx-8 sm:px-8">
-          <div className="physical-library-row">
-            {books.map((book) => (
-              <BookSpineItem
-                key={book.id}
-                book={book}
-                isActive={previewId === book.id}
-                isSelected={selectedId === book.id}
-                registerAnchor={registerAnchor}
-                hoverHandlers={bind(book.id)}
-                onSelect={handleSelect}
-              />
-            ))}
-          </div>
-        </div>
+        {rows.map((rowBooks, rowIndex) => (
+          <div
+            key={rowIndex}
+            className="physical-shelf-section"
+          >
+            <div
+              className={`physical-library-row${
+                rowIndex === 0 ? " physical-library-row--first" : ""
+              }`}
+            >
+              {rowBooks.map((book) => (
+                <BookSpineItem
+                  key={book.id}
+                  book={book}
+                  isActive={previewId === book.id}
+                  isSelected={selectedId === book.id}
+                  registerAnchor={registerAnchor}
+                  hoverHandlers={bind(book.id)}
+                  onSelect={handleSelect}
+                />
+              ))}
+            </div>
 
-        <div className="physical-shelf" aria-hidden>
-          <div className="physical-shelf-lip" />
-          <div className="physical-shelf-surface" />
-        </div>
+            <div className="physical-shelf" aria-hidden>
+              <div className="physical-shelf-lip" />
+              <div className="physical-shelf-surface" />
+            </div>
+          </div>
+        ))}
       </div>
 
-      <p className="mt-8 text-center text-[11px] tracking-wide text-[var(--text-muted)]/55">
+      <p className="mt-6 text-center text-[11px] tracking-wide text-[var(--text-muted)]/55">
         Desliza el cursor por los lomos · Clic para fijar y editar
       </p>
     </div>

@@ -48,6 +48,8 @@ export {
   clampProgress,
   coverFromIsbn,
   formatProgress,
+  generateBookId,
+  generateWishlistId,
   getPagesReadCount,
   progressFromPagesRead,
 } from "./book-utils";

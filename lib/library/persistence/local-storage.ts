@@ -132,21 +132,106 @@ export function loadLibraryState(): LibraryPersistedState {
   }
 }
 
+/**
+ * Returns true if the string is a base64 data URL (e.g. from a local file upload).
+ * These can be several hundred KB each and easily push the serialised state past
+ * localStorage's ~5 MB quota.
+ */
+function isDataUrl(value: string): boolean {
+  return typeof value === "string" && value.startsWith("data:");
+}
+
+function stripDataUrlCovers(books: Book[]): Book[] {
+  return books.map((b) => (isDataUrl(b.cover) ? { ...b, cover: "" } : b));
+}
+
+function stripDataUrlWishlistCovers(wishlist: WishlistBook[]): WishlistBook[] {
+  return wishlist.map((w) =>
+    w.cover && isDataUrl(w.cover) ? { ...w, cover: "" } : w,
+  );
+}
+
+function buildPayload(
+  books: Book[],
+  wishlist: WishlistBook[],
+  query: LibraryPersistedState["query"],
+): string {
+  const toSave: LibraryPersistedState = {
+    version: LIBRARY_STORAGE_VERSION,
+    books,
+    wishlist,
+    query,
+    updatedAt: new Date().toISOString(),
+  };
+  return JSON.stringify(toSave);
+}
+
+function isQuotaError(err: unknown): boolean {
+  return (
+    err instanceof DOMException &&
+    (err.name === "QuotaExceededError" ||
+      err.name === "NS_ERROR_DOM_QUOTA_REACHED")
+  );
+}
+
 export function saveLibraryState(
   state: Pick<LibraryPersistedState, "books" | "wishlist" | "query">,
 ): boolean {
   if (typeof window === "undefined") return false;
 
+  /*
+   * Escribimos el estado tal como está en memoria sin re-normalizarlo.
+   * Los datos ya pasan por normalizeBook/normalizeWishlistBook al entrar
+   * al estado de React (add/update/load), por lo que normalizar de nuevo
+   * aquí sólo añade overhead y, en versiones anteriores del código, podía
+   * regenerar IDs de libros con IDs vacíos/nulos en cada guardado.
+   *
+   * normalizeLibraryState() sigue disponible para hidratar datos al leer
+   * desde localStorage (loadLibraryState).
+   */
   try {
-    const normalized = normalizeLibraryState({
-      version: LIBRARY_STORAGE_VERSION,
-      ...state,
-      updatedAt: new Date().toISOString(),
-    });
-    window.localStorage.setItem(LIBRARY_STORAGE_KEY, JSON.stringify(normalized));
+    window.localStorage.setItem(
+      LIBRARY_STORAGE_KEY,
+      buildPayload(state.books, state.wishlist, state.query),
+    );
     return true;
-  } catch {
-    return false;
+  } catch (err) {
+    if (!isQuotaError(err)) {
+      console.error("[Biblioteca] Error al guardar el estado de la biblioteca:", err);
+      return false;
+    }
+
+    /*
+     * localStorage lleno (QuotaExceededError).
+     * Causa más común: portadas subidas como archivos locales almacenadas
+     * como data URLs de base64 (~300-700 KB por portada).
+     * Reintentamos sin esas portadas para preservar al menos los metadatos.
+     */
+    console.warn(
+      "[Biblioteca] localStorage lleno. Reintentando sin portadas locales…",
+    );
+    try {
+      window.localStorage.setItem(
+        LIBRARY_STORAGE_KEY,
+        buildPayload(
+          stripDataUrlCovers(state.books),
+          stripDataUrlWishlistCovers(state.wishlist),
+          state.query,
+        ),
+      );
+      console.warn(
+        "[Biblioteca] Estado guardado sin portadas locales. " +
+          "Las portadas subidas desde archivo se perderán al recargar la página.",
+      );
+      return true;
+    } catch (fallbackErr) {
+      console.error(
+        "[Biblioteca] Imposible guardar el estado incluso sin portadas locales. " +
+          "La biblioteca no se persistirá en esta sesión.",
+        fallbackErr,
+      );
+      return false;
+    }
   }
 }
 

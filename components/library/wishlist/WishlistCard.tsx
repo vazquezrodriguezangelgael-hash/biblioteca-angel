@@ -33,8 +33,8 @@ export function WishlistCard({
             <CoverImage
               src={book.cover}
               alt={`Portada de ${book.title}`}
+              fit="contain"
               sizes="80px"
-              className="object-cover"
               onError={() => setImageError(true)}
             />
           ) : (

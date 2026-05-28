@@ -1,4 +1,5 @@
 import { coverValidationMessage } from "./cover";
+import { generateWishlistId } from "./book-utils";
 import { normalizeWishlistBook } from "./normalize";
 import type { WishlistBook, WishlistPriority } from "./types";
 
@@ -92,12 +93,22 @@ export function validateWishlistBookForm(
 
 export function wishlistBookFromForm(
   form: WishlistBookFormState | Partial<WishlistBookFormState>,
-  existingBooks: WishlistBook[],
+  /*
+   * _existingBooks se mantiene por compatibilidad con el código que pasa `prev`,
+   * pero ya no se usa para generar el ID (mismo motivo que en bookFromForm).
+   */
+  _existingBooks: WishlistBook[] = [],
   existingId?: string,
 ): WishlistBook {
   const f = normalizeWishlistBookFormState(form);
+
+  const id =
+    typeof existingId === "string" && existingId.trim().length > 0
+      ? existingId.trim()
+      : generateWishlistId();
+
   return normalizeWishlistBook({
-    id: existingId ?? `wishlist-${Date.now()}-${existingBooks.length}`,
+    id,
     title: f.title.trim(),
     author: f.author.trim(),
     publisher: f.publisher.trim(),

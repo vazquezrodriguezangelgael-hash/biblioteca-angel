@@ -26,8 +26,7 @@ export function Book({ book, index, onEdit, onDelete }: BookProps) {
       className="book-item group relative flex shrink-0 flex-col"
       style={{ animationDelay: `${index * 80}ms` }}
     >
-      <div className="book-spine absolute -left-[3px] top-1 bottom-3 w-[3px] rounded-l-sm bg-black/40" />
-
+      
       <div
         className={`book-cover-wrapper relative aspect-[2/3] ${COVER_WIDTH} overflow-hidden rounded-sm border border-white/[0.06] bg-[var(--bg-elevated)] shadow-[var(--shadow-book)] transition-all duration-500 ease-out group-hover:-translate-y-3 group-hover:rotate-[-1.5deg] group-hover:shadow-[var(--shadow-book-hover)]`}
       >
@@ -35,8 +34,9 @@ export function Book({ book, index, onEdit, onDelete }: BookProps) {
           <CoverImage
             src={book.cover}
             alt={`Portada de ${book.title}`}
+            fit="contain"
             sizes="(max-width: 640px) 120px, (max-width: 1024px) 136px, 148px"
-            className="object-cover transition-transform duration-700 ease-out group-hover:scale-[1.03]"
+            className="transition-transform duration-700 ease-out group-hover:scale-[1.02]"
             onError={() => setImageError(true)}
             priority={index < 3}
           />

@@ -27,10 +27,18 @@ function SpineFloatingPreviewComponent({
   if (typeof document === "undefined" || !position) return null;
 
   const spine = spineStyleForBook(book);
+  const isBelow = position.placement === "below";
 
   return createPortal(
     <div
-      className={`spine-floating-preview ${visible ? "is-visible" : ""} ${pinned ? "is-pinned" : ""}`}
+      className={[
+        "spine-floating-preview",
+        visible ? "is-visible" : "",
+        pinned ? "is-pinned" : "",
+        isBelow ? "is-below" : "",
+      ]
+        .filter(Boolean)
+        .join(" ")}
       style={{
         left: position.left,
         top: position.top,

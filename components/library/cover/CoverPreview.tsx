@@ -1,5 +1,6 @@
-import Image from "next/image";
-import { shouldUnoptimizeCover } from "@/lib/library";
+"use client";
+
+import { CoverImage } from "./CoverImage";
 
 type CoverPreviewProps = {
   src: string | null;
@@ -7,10 +8,16 @@ type CoverPreviewProps = {
   size?: "sm" | "md";
 };
 
-const SIZES = {
+const SIZES: Record<"sm" | "md", string> = {
   sm: "h-28 w-[4.5rem]",
   md: "h-36 w-24",
 } as const;
+
+/** Tamaños orientativos para el atributo sizes de Next.js Image */
+const SIZE_HINTS: Record<"sm" | "md", string> = {
+  sm: "72px",
+  md: "96px",
+};
 
 export function CoverPreview({
   src,
@@ -22,13 +29,11 @@ export function CoverPreview({
       className={`relative shrink-0 overflow-hidden rounded-sm border border-[var(--border-subtle)] bg-[var(--bg-primary)] shadow-[var(--shadow-book)] ${SIZES[size]}`}
     >
       {src ? (
-        <Image
+        <CoverImage
           src={src}
           alt={alt}
-          fill
-          unoptimized={shouldUnoptimizeCover(src)}
-          className="object-cover"
-          sizes="96px"
+          fit="contain"
+          sizes={SIZE_HINTS[size]}
         />
       ) : (
         <div className="flex h-full flex-col items-center justify-center gap-2 px-2 text-center">

@@ -35,8 +35,9 @@ function SpineCoverRevealComponent({
           <CoverImage
             src={book.cover}
             alt={`Portada de ${book.title}`}
+            fit="cover"
+            position="object-top"
             sizes="140px"
-            className="object-cover"
             onError={() => setImageError(true)}
           />
         ) : (
