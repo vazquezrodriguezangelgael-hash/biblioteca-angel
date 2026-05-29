@@ -1,4 +1,5 @@
 import { Cormorant_Garamond, DM_Sans } from "next/font/google";
+import { ServiceWorkerRegistration } from "@/components/ServiceWorkerRegistration";
 import "./globals.css";
 
 const cormorant = Cormorant_Garamond({
@@ -17,13 +18,21 @@ const dmSans = DM_Sans({
 
 export const metadata = {
   title: "Anaquelar",
-  description: "Mi biblioteca personal digital",
+  description:
+    "Tu espacio personal de lecturas. Historias, ideas y recuerdos reunidos en un solo lugar.",
+  applicationName: "Anaquelar",
+  appleWebApp: {
+    capable: true,
+    title: "Anaquelar",
+    statusBarStyle: "black-translucent",
+  },
 };
 
 export const viewport = {
   width: "device-width",
   initialScale: 1,
   viewportFit: "cover",
+  themeColor: "#0a0908",
 };
 
 export default function RootLayout({
@@ -33,7 +42,10 @@ export default function RootLayout({
 }) {
   return (
     <html lang="es" className={`${cormorant.variable} ${dmSans.variable}`}>
-      <body className="antialiased">{children}</body>
+      <body className="antialiased">
+        {children}
+        <ServiceWorkerRegistration />
+      </body>
     </html>
   );
 }
