@@ -27,6 +27,10 @@ type SettingsContextValue = {
   setAnimation: (level: AnimationLevel) => void;
   setBackground: (id: AppBackgroundId, customUrl?: string) => void;
   setBackgroundBlur: (level: BackgroundBlurLevel) => void;
+  toggleWelcome: () => void;
+  setWelcomeTitle: (title: string) => void;
+  setWelcomeDescription: (description: string) => void;
+  setCollectionName: (name: string) => void;
 };
 
 const SettingsContext = createContext<SettingsContextValue | null>(null);
@@ -68,14 +72,14 @@ function applySettings(settings: AppSettings, animate = false): void {
 
   /* Blur intensity for custom background images */
   const BLUR_PX: Record<BackgroundBlurLevel, string> = {
-    low: "6px",
-    medium: "22px",
-    high: "38px",
+    low: "2px",
+    medium: "5px",
+    high: "8px",
   };
   const BLUR_BRIGHTNESS: Record<BackgroundBlurLevel, string> = {
-    low: "0.52",
-    medium: "0.38",
-    high: "0.26",
+    low: "0.75",
+    medium: "0.72",
+    high: "0.68",
   };
   root.style.setProperty("--bg-blur-px", BLUR_PX[settings.backgroundBlur]);
   root.style.setProperty(
@@ -128,6 +132,13 @@ export function SettingsProvider({ children }: { children: ReactNode }) {
         }),
       setBackgroundBlur: (backgroundBlur: BackgroundBlurLevel) =>
         update({ backgroundBlur }),
+      toggleWelcome: () =>
+        update({ showWelcome: !settings.showWelcome }),
+      setWelcomeTitle: (welcomeTitle: string) => update({ welcomeTitle }),
+      setWelcomeDescription: (welcomeDescription: string) =>
+        update({ welcomeDescription }),
+      setCollectionName: (collectionName: string) =>
+        update({ collectionName }),
     }),
     [settings, update],
   );

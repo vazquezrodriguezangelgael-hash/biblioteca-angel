@@ -1,6 +1,45 @@
 "use client";
 
+import { useSettings } from "@/context/SettingsContext";
 import { APP_NAV_ITEMS, type AppTab } from "./app/navigation";
+
+/* ——— Initials generator ——— */
+
+/**
+ * Derives 1-2 uppercase initials from a collection name.
+ *
+ * Rules:
+ *  – Stop-words (de, del, la, las, el, los, y, a, en, con, por) are ignored.
+ *  – Single meaningful word  → first letter.
+ *  – Two or more meaningful words → first letter of the first two.
+ *
+ * Examples:
+ *   "Mi Biblioteca"      → MB
+ *   "Biblioteca de Luis" → BL
+ *   "Colección Filosófica" → CF
+ *   "Archivo de Lecturas" → AL
+ *   "Biblioteca"         → B
+ */
+const STOP_WORDS = new Set([
+  "de", "del", "la", "las", "el", "los", "y", "a", "en", "con", "por",
+]);
+
+export function getCollectionInitials(name: string): string {
+  const words = name
+    .trim()
+    .split(/\s+/)
+    .filter((w) => w.length > 0);
+
+  const meaningful = words.filter((w) => !STOP_WORDS.has(w.toLowerCase()));
+
+  const source = meaningful.length > 0 ? meaningful : words;
+
+  if (source.length === 0) return "B";
+  if (source.length === 1) return source[0][0].toUpperCase();
+  return (source[0][0] + source[1][0]).toUpperCase();
+}
+
+/* ——— Header ——— */
 
 type HeaderProps = {
   activeTab: AppTab;
@@ -8,6 +47,10 @@ type HeaderProps = {
 };
 
 export function Header({ activeTab, onTabChange }: HeaderProps) {
+  const { settings } = useSettings();
+  const name = settings.collectionName;
+  const initials = getCollectionInitials(name);
+
   return (
     <header className="sticky top-0 z-50 border-b border-[var(--border-subtle)]">
       {/*
@@ -28,11 +71,11 @@ export function Header({ activeTab, onTabChange }: HeaderProps) {
             className="flex h-9 w-9 items-center justify-center rounded-sm border border-[var(--accent)]/30 bg-[var(--accent)]/5 font-serif text-sm font-semibold tracking-widest text-[var(--accent)] transition-colors duration-300 group-hover:border-[var(--accent)]/60 group-hover:bg-[var(--accent)]/10"
             aria-hidden
           >
-            BA
+            {initials}
           </span>
           <div className="flex flex-col">
             <span className="font-serif text-lg leading-none tracking-wide text-[var(--text-primary)] sm:text-xl">
-              Biblioteca Angel
+              {name}
             </span>
             <span className="mt-0.5 hidden text-[10px] uppercase tracking-[0.2em] text-[var(--text-muted)] sm:block">
               Colección personal

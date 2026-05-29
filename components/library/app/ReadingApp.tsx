@@ -1,7 +1,7 @@
 "use client";
 
 import { useState } from "react";
-import { SettingsProvider } from "@/context/SettingsContext";
+import { SettingsProvider, useSettings } from "@/context/SettingsContext";
 import { Header } from "../Header";
 import { Hero } from "../Hero";
 import { LibrarySection } from "../LibrarySection";
@@ -15,6 +15,7 @@ import type { AppTab } from "./navigation";
 
 function AppShell() {
   const [activeTab, setActiveTab] = useState<AppTab>("library");
+  const { settings } = useSettings();
 
   return (
     <div className="app-atmosphere min-h-screen bg-[var(--bg-primary)] text-[var(--text-primary)]">
@@ -26,7 +27,7 @@ function AppShell() {
         <div className="app-tab-panel" key={activeTab}>
           {activeTab === "library" && (
             <>
-              <Hero />
+              {settings.showWelcome && <Hero />}
               <LibrarySection />
             </>
           )}
@@ -38,7 +39,7 @@ function AppShell() {
       </main>
       <footer className="hidden border-t border-[var(--border-subtle)] py-8 text-center md:block">
         <p className="text-xs tracking-[0.15em] text-[var(--text-muted)]/50 uppercase">
-          Biblioteca Angel · {new Date().getFullYear()}
+          Anaquelar · {new Date().getFullYear()}
         </p>
       </footer>
       <BottomNavigation activeTab={activeTab} onTabChange={setActiveTab} />

@@ -12,7 +12,7 @@ import type {
 import { isLibraryViewMode } from "../views";
 import { normalizeBook, normalizeWishlistBook } from "../normalize";
 
-export const LIBRARY_STORAGE_KEY = "biblioteca-angel:library-state:v1";
+export const LIBRARY_STORAGE_KEY = "Anaquelar:library-state:v1";
 export const LIBRARY_STORAGE_VERSION = 1;
 
 const SORT_FIELDS: BookSortField[] = [

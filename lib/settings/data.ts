@@ -8,12 +8,22 @@ import type {
   ThemeMeta,
 } from "./types";
 
+export const DEFAULT_WELCOME_TITLE =
+  "Tu espacio personal de lecturas";
+export const DEFAULT_WELCOME_DESCRIPTION =
+  "Historias, ideas y recuerdos reunidos en un solo lugar.";
+export const DEFAULT_COLLECTION_NAME = "Mi Biblioteca";
+
 export const DEFAULT_SETTINGS: AppSettings = {
   theme: "dark-elegant",
   animation: "full",
   background: "none",
   customBackgroundUrl: "",
   backgroundBlur: "medium",
+  showWelcome: true,
+  welcomeTitle: DEFAULT_WELCOME_TITLE,
+  welcomeDescription: DEFAULT_WELCOME_DESCRIPTION,
+  collectionName: DEFAULT_COLLECTION_NAME,
 };
 
 export const THEMES: ThemeMeta[] = [
@@ -179,5 +189,21 @@ export function normalizeSettings(value: unknown): AppSettings {
     backgroundBlur: blurLevels.includes(v.backgroundBlur as BackgroundBlurLevel)
       ? (v.backgroundBlur as BackgroundBlurLevel)
       : DEFAULT_SETTINGS.backgroundBlur,
+    showWelcome:
+      typeof v.showWelcome === "boolean"
+        ? v.showWelcome
+        : DEFAULT_SETTINGS.showWelcome,
+    welcomeTitle:
+      typeof v.welcomeTitle === "string" && v.welcomeTitle.trim() !== ""
+        ? v.welcomeTitle
+        : DEFAULT_SETTINGS.welcomeTitle,
+    welcomeDescription:
+      typeof v.welcomeDescription === "string"
+        ? v.welcomeDescription
+        : DEFAULT_SETTINGS.welcomeDescription,
+    collectionName:
+      typeof v.collectionName === "string" && v.collectionName.trim() !== ""
+        ? v.collectionName
+        : DEFAULT_SETTINGS.collectionName,
   };
 }

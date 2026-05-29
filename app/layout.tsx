@@ -16,7 +16,7 @@ const dmSans = DM_Sans({
 });
 
 export const metadata = {
-  title: "Biblioteca Angel",
+  title: "Anaquelar",
   description: "Mi biblioteca personal digital",
 };
 

@@ -28,6 +28,14 @@ export type AppSettings = {
   customBackgroundUrl: string;
   /** Blur intensity — only applied when background === "custom". */
   backgroundBlur: BackgroundBlurLevel;
+  /** Whether to show the hero/welcome block above the library. */
+  showWelcome: boolean;
+  /** Editable heading inside the hero block. */
+  welcomeTitle: string;
+  /** Editable subtitle inside the hero block. */
+  welcomeDescription: string;
+  /** User-defined name for the collection, shown in the header and logo. */
+  collectionName: string;
 };
 
 export type BackgroundMeta = {
