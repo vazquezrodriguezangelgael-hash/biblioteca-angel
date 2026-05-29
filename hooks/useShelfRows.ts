@@ -4,12 +4,31 @@ import { useCallback, useLayoutEffect, useRef, useState } from "react";
 import type { Book } from "@/lib/library";
 import { spineWidthFromPages } from "@/lib/library";
 
-/** 1.5rem × 2 sides × 16px/rem — matches .physical-library-row padding */
+/** 1.5rem × 2 sides × 16 px/rem — matches .physical-library-row left+right padding */
 const ROW_SIDE_PADDING_PX = 48;
 const SPINE_GAP_PX = 6;
 
-function buildRows(books: Book[], availableWidth: number): Book[][] {
+/*
+ * How much of the available row width each shelf may fill before wrapping.
+ * 0.50 = 50 % → on a 1 200 px desktop the effective shelf cap is ~576 px,
+ * so a mixed collection of ~12-14 books wraps to a second shelf.
+ * This makes the library feel denser and multi-level with 20-30 books.
+ */
+const SHELF_FILL_FRACTION = 0.50;
+
+/*
+ * Hard upper cap on effective shelf width regardless of container size.
+ * Prevents very wide screens from cramming 25+ books onto a single shelf.
+ */
+const SHELF_MAX_WIDTH_PX = 520;
+
+function buildRows(books: Book[], containerWidth: number): Book[][] {
   if (books.length === 0) return [[]];
+
+  // Effective width per shelf: fraction of row, capped at a maximum
+  const rowWidth = containerWidth - ROW_SIDE_PADDING_PX;
+  const availableWidth = Math.min(rowWidth * SHELF_FILL_FRACTION, SHELF_MAX_WIDTH_PX);
+
   if (availableWidth <= 0) return [books];
 
   const rows: Book[][] = [];
@@ -48,8 +67,7 @@ export function useShelfRows(books: Book[]) {
   const recalculate = useCallback(() => {
     const el = containerRef.current;
     if (!el) return;
-    const available = el.clientWidth - ROW_SIDE_PADDING_PX;
-    setRows(buildRows(books, available));
+    setRows(buildRows(books, el.clientWidth));
   }, [books]);
 
   useLayoutEffect(() => {

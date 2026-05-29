@@ -625,7 +625,10 @@ label {
   background-image: var(--bg-custom-url, none);
   background-size: cover;
   background-position: center;
-  filter: blur(10) brightness(0.55);
+  /* --bg-blur-px / --bg-blur-brightness are set by SettingsContext from the
+     user's chosen blur intensity (low / medium / high).                     */
+  filter: blur(var(--bg-blur-px, 22px)) brightness(var(--bg-blur-brightness, 0.38)) saturate(0.85);
+  transition: filter 0.35s ease;
 }
 
 .bg-custom-layer__overlay {

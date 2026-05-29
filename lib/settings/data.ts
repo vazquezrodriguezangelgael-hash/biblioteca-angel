@@ -3,6 +3,7 @@ import type {
   AppBackgroundId,
   AppSettings,
   AppThemeId,
+  BackgroundBlurLevel,
   BackgroundMeta,
   ThemeMeta,
 } from "./types";
@@ -12,6 +13,7 @@ export const DEFAULT_SETTINGS: AppSettings = {
   animation: "full",
   background: "none",
   customBackgroundUrl: "",
+  backgroundBlur: "medium",
 };
 
 export const THEMES: ThemeMeta[] = [
@@ -152,6 +154,7 @@ export function normalizeSettings(value: unknown): AppSettings {
     "cream-tones",
     "custom",
   ];
+  const blurLevels: BackgroundBlurLevel[] = ["low", "medium", "high"];
 
   if (typeof value !== "object" || value === null || Array.isArray(value)) {
     return { ...DEFAULT_SETTINGS };
@@ -173,5 +176,8 @@ export function normalizeSettings(value: unknown): AppSettings {
       typeof v.customBackgroundUrl === "string"
         ? v.customBackgroundUrl
         : DEFAULT_SETTINGS.customBackgroundUrl,
+    backgroundBlur: blurLevels.includes(v.backgroundBlur as BackgroundBlurLevel)
+      ? (v.backgroundBlur as BackgroundBlurLevel)
+      : DEFAULT_SETTINGS.backgroundBlur,
   };
 }

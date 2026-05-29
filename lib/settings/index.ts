@@ -3,6 +3,7 @@ export type {
   AppThemeId,
   AnimationLevel,
   AppBackgroundId,
+  BackgroundBlurLevel,
   BackgroundMeta,
   ThemeMeta,
 } from "./types";

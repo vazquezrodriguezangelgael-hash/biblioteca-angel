@@ -16,6 +16,9 @@ export type AppBackgroundId =
   | "cream-tones"
   | "custom";
 
+/** Blur intensity applied to a custom-URL background image. */
+export type BackgroundBlurLevel = "low" | "medium" | "high";
+
 export type AppSettings = {
   theme: AppThemeId;
   animation: AnimationLevel;
@@ -23,6 +26,8 @@ export type AppSettings = {
   background: AppBackgroundId;
   /** URL for the custom background image. Empty string = not set. */
   customBackgroundUrl: string;
+  /** Blur intensity — only applied when background === "custom". */
+  backgroundBlur: BackgroundBlurLevel;
 };
 
 export type BackgroundMeta = {

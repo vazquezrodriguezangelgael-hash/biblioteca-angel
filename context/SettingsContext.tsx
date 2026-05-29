@@ -14,6 +14,7 @@ import type {
   AppBackgroundId,
   AppSettings,
   AppThemeId,
+  BackgroundBlurLevel,
 } from "@/lib/settings";
 import { DEFAULT_SETTINGS } from "@/lib/settings";
 import { loadSettings, saveSettings } from "@/lib/settings/persistence";
@@ -25,6 +26,7 @@ type SettingsContextValue = {
   setTheme: (theme: AppThemeId) => void;
   setAnimation: (level: AnimationLevel) => void;
   setBackground: (id: AppBackgroundId, customUrl?: string) => void;
+  setBackgroundBlur: (level: BackgroundBlurLevel) => void;
 };
 
 const SettingsContext = createContext<SettingsContextValue | null>(null);
@@ -63,6 +65,23 @@ function applySettings(settings: AppSettings, animate = false): void {
   } else {
     root.style.removeProperty("--bg-custom-url");
   }
+
+  /* Blur intensity for custom background images */
+  const BLUR_PX: Record<BackgroundBlurLevel, string> = {
+    low: "6px",
+    medium: "22px",
+    high: "38px",
+  };
+  const BLUR_BRIGHTNESS: Record<BackgroundBlurLevel, string> = {
+    low: "0.52",
+    medium: "0.38",
+    high: "0.26",
+  };
+  root.style.setProperty("--bg-blur-px", BLUR_PX[settings.backgroundBlur]);
+  root.style.setProperty(
+    "--bg-blur-brightness",
+    BLUR_BRIGHTNESS[settings.backgroundBlur],
+  );
 }
 
 /* ——— Provider ——— */
@@ -107,6 +126,8 @@ export function SettingsProvider({ children }: { children: ReactNode }) {
                 ? settings.customBackgroundUrl
                 : "",
         }),
+      setBackgroundBlur: (backgroundBlur: BackgroundBlurLevel) =>
+        update({ backgroundBlur }),
     }),
     [settings, update],
   );

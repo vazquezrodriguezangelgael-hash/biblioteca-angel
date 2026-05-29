@@ -1,10 +1,33 @@
 import type { Book } from "../types";
 
 export const SPINE_HEIGHT_PX = 212;
-const SPINE_WIDTH_MIN = 16;
-const SPINE_WIDTH_MAX = 44;
-const PAGES_MIN = 80;
-const PAGES_MAX = 1200;
+
+/*
+ * Width breakpoint table: [minPages, widthPx]
+ * Values are linearly interpolated between adjacent entries so the transition
+ * is smooth while the VISUAL DIFFERENCE between tiers is much more noticeable
+ * than the old linear 16→44 px range.
+ *
+ * Intentional design:
+ *   ≤ 100 p  → 10 px  (slim pamphlet)
+ *   ≤ 200 p  → 15 px  (short novel)
+ *   ≤ 300 p  → 22 px  (standard novel)
+ *   ≤ 400 p  → 30 px  (thick novel)
+ *   ≤ 500 p  → 40 px  (hefty novel)
+ *   ≤ 700 p  → 52 px  (compendium)
+ *   ≤ 1000 p → 64 px  (tome)
+ *   > 1000 p → 74 px  (encyclopedia)
+ */
+const PAGE_WIDTH_TABLE: readonly [number, number][] = [
+  [0,    10],
+  [100,  15],
+  [200,  22],
+  [300,  30],
+  [400,  40],
+  [500,  52],
+  [700,  64],
+  [1000, 74],
+];
 
 /** Paletas editoriales para lomos (modo oscuro premium) */
 const SPINE_PALETTES = [
@@ -100,9 +123,17 @@ function hashString(value: string): number {
 }
 
 export function spineWidthFromPages(pages: number): number {
-  const clamped = Math.min(Math.max(pages, PAGES_MIN), PAGES_MAX);
-  const ratio = (clamped - PAGES_MIN) / (PAGES_MAX - PAGES_MIN);
-  return Math.round(SPINE_WIDTH_MIN + ratio * (SPINE_WIDTH_MAX - SPINE_WIDTH_MIN));
+  // Find the surrounding breakpoints and interpolate
+  for (let i = PAGE_WIDTH_TABLE.length - 1; i >= 0; i--) {
+    const [lo, loW] = PAGE_WIDTH_TABLE[i];
+    if (pages >= lo) {
+      if (i === PAGE_WIDTH_TABLE.length - 1) return loW; // above last entry
+      const [hi, hiW] = PAGE_WIDTH_TABLE[i + 1];
+      const ratio = (pages - lo) / (hi - lo);
+      return Math.round(loW + ratio * (hiW - loW));
+    }
+  }
+  return PAGE_WIDTH_TABLE[0][1]; // below first entry (< 0 pages, edge case)
 }
 
 export function spineStyleForBook(book: Book): SpineStyle {

@@ -2,7 +2,7 @@
 
 import { memo, useState, useEffect } from "react";
 import { BACKGROUNDS } from "@/lib/settings";
-import type { AppBackgroundId, BackgroundMeta } from "@/lib/settings";
+import type { AppBackgroundId, BackgroundBlurLevel, BackgroundMeta } from "@/lib/settings";
 import { useSettings } from "@/context/SettingsContext";
 
 /* ——— Individual preset card ——— */
@@ -102,28 +102,61 @@ function CustomUrlInput({ value, onChange }: CustomInputProps) {
   };
 
   return (
-    <div className="mt-4 rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-elevated)]/30 p-4">
-      <p className="mb-2.5 text-[10px] font-semibold uppercase tracking-[0.2em] text-[var(--accent)]">
-        URL de la imagen
+    <input
+      type="url"
+      value={draft}
+      onChange={(e) => setDraft(e.target.value)}
+      onBlur={commit}
+      onKeyDown={(e) => {
+        if (e.key === "Enter") {
+          e.preventDefault();
+          commit();
+        }
+      }}
+      placeholder="https://images.unsplash.com/…"
+      className="w-full rounded-lg border border-[var(--border-subtle)] bg-[var(--bg-primary)] px-3.5 py-2.5 text-sm text-[var(--text-primary)] placeholder:text-[var(--text-muted)]/50 transition-colors duration-150 focus:border-[var(--accent)]/40 focus:outline-none focus:ring-1 focus:ring-[var(--accent)]/30"
+    />
+  );
+}
+
+/* ——— Blur intensity picker (custom image only) ——— */
+
+const BLUR_LEVELS: { id: BackgroundBlurLevel; label: string; hint: string }[] =
+  [
+    { id: "low",    label: "Bajo",  hint: "Imagen más visible" },
+    { id: "medium", label: "Medio", hint: "Equilibrado" },
+    { id: "high",   label: "Alto",  hint: "Muy difuminado" },
+  ];
+
+function BlurPicker() {
+  const { settings, setBackgroundBlur } = useSettings();
+
+  return (
+    <div className="mt-4">
+      <p className="mb-2 text-[10px] font-semibold uppercase tracking-[0.2em] text-[var(--accent)]">
+        Intensidad de blur
       </p>
-      <input
-        type="url"
-        value={draft}
-        onChange={(e) => setDraft(e.target.value)}
-        onBlur={commit}
-        onKeyDown={(e) => {
-          if (e.key === "Enter") {
-            e.preventDefault();
-            commit();
-          }
-        }}
-        placeholder="https://images.unsplash.com/…"
-        className="w-full rounded-lg border border-[var(--border-subtle)] bg-[var(--bg-primary)] px-3.5 py-2.5 text-sm text-[var(--text-primary)] placeholder:text-[var(--text-muted)]/50 transition-colors duration-150 focus:border-[var(--accent)]/40 focus:outline-none focus:ring-1 focus:ring-[var(--accent)]/30"
-      />
-      <p className="mt-2 text-[10px] leading-relaxed text-[var(--text-muted)]/70">
-        Usa imágenes de alta resolución y tonos oscuros para mejores resultados.
-        La imagen se oscurece y difumina automáticamente.
-      </p>
+      <div className="flex gap-2">
+        {BLUR_LEVELS.map(({ id, label, hint }) => {
+          const isActive = settings.backgroundBlur === id;
+          return (
+            <button
+              key={id}
+              type="button"
+              onClick={() => setBackgroundBlur(id)}
+              aria-pressed={isActive}
+              title={hint}
+              className={`flex-1 rounded-lg border py-2 text-center text-xs font-medium transition-[border-color,background-color,color] duration-150 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--accent)]/50 ${
+                isActive
+                  ? "border-[var(--accent)]/50 bg-[var(--accent-subtle)] text-[var(--accent)]"
+                  : "border-[var(--border-subtle)] text-[var(--text-muted)] hover:border-[var(--accent)]/25 hover:text-[var(--text-primary)]"
+              }`}
+            >
+              {label}
+            </button>
+          );
+        })}
+      </div>
     </div>
   );
 }
@@ -143,15 +176,13 @@ const PRESET_IDS: AppBackgroundId[] = [
 export function BackgroundSelector() {
   const { settings, setBackground } = useSettings();
 
-  const presets = BACKGROUNDS.filter((b) =>
-    PRESET_IDS.includes(b.id),
-  );
+  const presets = BACKGROUNDS.filter((b) => PRESET_IDS.includes(b.id));
   const customMeta = BACKGROUNDS.find((b) => b.id === "custom")!;
 
   return (
     <div>
-      {/* Preset grid — 4 columns on sm, 4 on mobile */}
-      <div className="grid grid-cols-4 gap-2 sm:grid-cols-4">
+      {/* Preset grid */}
+      <div className="grid grid-cols-4 gap-2">
         {presets.map((bg) => (
           <BackgroundCard
             key={bg.id}
@@ -162,7 +193,7 @@ export function BackgroundSelector() {
         ))}
       </div>
 
-      {/* Custom option — spans full width below the grid */}
+      {/* Custom option */}
       <div className="mt-2">
         <BackgroundCard
           bg={customMeta}
@@ -171,12 +202,27 @@ export function BackgroundSelector() {
         />
       </div>
 
-      {/* Custom URL input — only visible when "custom" is active */}
+      {/* Controls that appear only when "custom" is active */}
       {settings.background === "custom" && (
-        <CustomUrlInput
-          value={settings.customBackgroundUrl}
-          onChange={(url) => setBackground("custom", url)}
-        />
+        <div className="rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-elevated)]/30 mt-4 p-4 flex flex-col gap-0">
+          {/* URL input */}
+          <div>
+            <p className="mb-2.5 text-[10px] font-semibold uppercase tracking-[0.2em] text-[var(--accent)]">
+              URL de la imagen
+            </p>
+            <CustomUrlInput
+              value={settings.customBackgroundUrl}
+              onChange={(url) => setBackground("custom", url)}
+            />
+            <p className="mt-2 text-[10px] leading-relaxed text-[var(--text-muted)]/70">
+              Imágenes de alta resolución con tonos oscuros funcionan mejor. La
+              imagen se oscurece y difumina automáticamente.
+            </p>
+          </div>
+
+          {/* Blur intensity */}
+          <BlurPicker />
+        </div>
       )}
     </div>
   );
