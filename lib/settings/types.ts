@@ -16,16 +16,21 @@ export type AppBackgroundId =
   | "cream-tones"
   | "custom";
 
-/** Blur intensity applied to a custom-URL background image. */
+/** Blur intensity applied to a custom background image. */
 export type BackgroundBlurLevel = "low" | "medium" | "high";
+
+/** Source for the custom background image. */
+export type CustomBackgroundSource = "url" | "local";
 
 export type AppSettings = {
   theme: AppThemeId;
   animation: AnimationLevel;
-  /** Atmospheric background preset or "custom" (URL-based). */
+  /** Atmospheric background preset or "custom". */
   background: AppBackgroundId;
-  /** URL for the custom background image. Empty string = not set. */
+  /** URL for the custom background image. Empty when using a local upload. */
   customBackgroundUrl: string;
+  /** Whether the custom background comes from a URL or a local file. */
+  customBackgroundSource: CustomBackgroundSource;
   /** Blur intensity — only applied when background === "custom". */
   backgroundBlur: BackgroundBlurLevel;
   /** Whether to show the hero/welcome block above the library. */

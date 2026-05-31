@@ -15,17 +15,30 @@ import type {
   AppSettings,
   AppThemeId,
   BackgroundBlurLevel,
+  CustomBackgroundSource,
 } from "@/lib/settings";
 import { DEFAULT_SETTINGS } from "@/lib/settings";
+import {
+  loadCustomBackground,
+  saveCustomBackground,
+} from "@/lib/settings/background-storage";
+import { validateBackgroundFile } from "@/lib/settings/background-validation";
 import { loadSettings, saveSettings } from "@/lib/settings/persistence";
+import { readFileAsDataUrl } from "@/lib/library/cover/file-utils";
 
 /* ——— Context shape ——— */
+
+export type CustomBackgroundUploadResult =
+  | { ok: true }
+  | { ok: false; error: string };
 
 type SettingsContextValue = {
   settings: AppSettings;
   setTheme: (theme: AppThemeId) => void;
   setAnimation: (level: AnimationLevel) => void;
   setBackground: (id: AppBackgroundId, customUrl?: string) => void;
+  setCustomBackgroundSource: (source: CustomBackgroundSource) => void;
+  uploadCustomBackground: (file: File) => Promise<CustomBackgroundUploadResult>;
   setBackgroundBlur: (level: BackgroundBlurLevel) => void;
   toggleWelcome: () => void;
   setWelcomeTitle: (title: string) => void;
@@ -35,15 +48,27 @@ type SettingsContextValue = {
 
 const SettingsContext = createContext<SettingsContextValue | null>(null);
 
+/* ——— Custom background resolution ——— */
+
+function resolveCustomBackgroundSrc(settings: AppSettings): string | null {
+  if (settings.background !== "custom") return null;
+
+  const source = settings.customBackgroundSource ?? "url";
+
+  if (source === "local") {
+    return loadCustomBackground();
+  }
+
+  const url = settings.customBackgroundUrl.trim();
+  return url || null;
+}
+
+function cssUrlValue(src: string): string {
+  return `url("${src.replace(/"/g, '\\"')}")`;
+}
+
 /* ——— DOM application ——— */
 
-/**
- * Applies the settings as data-attributes on <html> so CSS selectors like
- * :root[data-theme="warm-library"] can override custom properties.
- *
- * Also briefly adds `.theme-transitioning` to enable smooth color transitions
- * only during the switch (avoids affecting existing hover/animation transitions).
- */
 function applySettings(settings: AppSettings, animate = false): void {
   const root = document.documentElement;
 
@@ -56,16 +81,9 @@ function applySettings(settings: AppSettings, animate = false): void {
   root.setAttribute("data-animation", settings.animation);
   root.setAttribute("data-bg", settings.background);
 
-  /*
-   * When a custom image is set, expose it as a CSS variable so
-   * the `.bg-custom-layer__image` element can reference it via
-   * `background-image: var(--bg-custom-url)`.
-   */
-  if (settings.background === "custom" && settings.customBackgroundUrl) {
-    root.style.setProperty(
-      "--bg-custom-url",
-      `url("${settings.customBackgroundUrl}")`,
-    );
+  const customSrc = resolveCustomBackgroundSrc(settings);
+  if (customSrc) {
+    root.style.setProperty("--bg-custom-url", cssUrlValue(customSrc));
   } else {
     root.style.removeProperty("--bg-custom-url");
   }
@@ -95,11 +113,6 @@ export function SettingsProvider({ children }: { children: ReactNode }) {
     ...DEFAULT_SETTINGS,
   }));
 
-  /**
-   * useLayoutEffect runs synchronously after DOM mutations, before the browser
-   * paints — this prevents a visible flash when the saved theme differs from
-   * the default dark-elegant theme.
-   */
   useLayoutEffect(() => {
     const saved = loadSettings();
     setSettings(saved);
@@ -115,21 +128,87 @@ export function SettingsProvider({ children }: { children: ReactNode }) {
     });
   }, []);
 
+  const setBackground = useCallback(
+    (background: AppBackgroundId, customUrl?: string) => {
+      if (background === "custom") {
+        if (customUrl !== undefined) {
+          update({
+            background,
+            customBackgroundUrl: customUrl,
+            customBackgroundSource: "url",
+          });
+        } else {
+          update({ background });
+        }
+        return;
+      }
+
+      update({
+        background,
+        customBackgroundUrl: "",
+      });
+    },
+    [update],
+  );
+
+  const setCustomBackgroundSource = useCallback(
+    (customBackgroundSource: CustomBackgroundSource) => {
+      update({ background: "custom", customBackgroundSource });
+    },
+    [update],
+  );
+
+  const uploadCustomBackground = useCallback(
+    async (file: File): Promise<CustomBackgroundUploadResult> => {
+      const validation = validateBackgroundFile(file);
+      if (!validation.ok) {
+        return { ok: false, error: validation.message };
+      }
+
+      try {
+        const dataUrl = await readFileAsDataUrl(file);
+        const saved = saveCustomBackground(dataUrl);
+        if (!saved) {
+          return {
+            ok: false,
+            error:
+              "No se pudo guardar la imagen. El almacenamiento del navegador puede estar lleno.",
+          };
+        }
+
+        setSettings((prev) => {
+          const next: AppSettings = {
+            ...prev,
+            background: "custom",
+            customBackgroundSource: "local",
+          };
+          saveSettings(next);
+          applySettings(next, true);
+          return next;
+        });
+
+        return { ok: true };
+      } catch (err) {
+        return {
+          ok: false,
+          error:
+            err instanceof Error
+              ? err.message
+              : "No se pudo cargar la imagen.",
+        };
+      }
+    },
+    [],
+  );
+
   const value = useMemo(
     () => ({
       settings,
       setTheme: (theme: AppThemeId) => update({ theme }),
       setAnimation: (animation: AnimationLevel) => update({ animation }),
-      setBackground: (background: AppBackgroundId, customUrl?: string) =>
-        update({
-          background,
-          customBackgroundUrl:
-            customUrl !== undefined
-              ? customUrl
-              : background === "custom"
-                ? settings.customBackgroundUrl
-                : "",
-        }),
+      setBackground,
+      setCustomBackgroundSource,
+      uploadCustomBackground,
       setBackgroundBlur: (backgroundBlur: BackgroundBlurLevel) =>
         update({ backgroundBlur }),
       toggleWelcome: () =>
@@ -140,7 +219,7 @@ export function SettingsProvider({ children }: { children: ReactNode }) {
       setCollectionName: (collectionName: string) =>
         update({ collectionName }),
     }),
-    [settings, update],
+    [settings, update, setBackground, setCustomBackgroundSource, uploadCustomBackground],
   );
 
   return (
@@ -157,4 +236,9 @@ export function useSettings(): SettingsContextValue {
   if (!ctx)
     throw new Error("useSettings must be used inside <SettingsProvider>");
   return ctx;
+}
+
+/** Whether the active custom background has a renderable image source. */
+export function hasActiveCustomBackground(settings: AppSettings): boolean {
+  return resolveCustomBackgroundSrc(settings) !== null;
 }

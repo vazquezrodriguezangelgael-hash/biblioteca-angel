@@ -6,6 +6,7 @@ export type {
   BackgroundBlurLevel,
   BackgroundMeta,
   ThemeMeta,
+  CustomBackgroundSource,
 } from "./types";
 export {
   DEFAULT_SETTINGS,
@@ -18,3 +19,16 @@ export {
   normalizeSettings,
 } from "./data";
 export { loadSettings, saveSettings } from "./persistence";
+export {
+  loadCustomBackground,
+  saveCustomBackground,
+  clearCustomBackground,
+  hasCustomBackgroundStored,
+  CUSTOM_BACKGROUND_STORAGE_KEY,
+} from "./background-storage";
+export {
+  validateBackgroundFile,
+  BACKGROUND_ACCEPT,
+  BACKGROUND_MAX_BYTES,
+  BACKGROUND_MAX_MB,
+} from "./background-validation";

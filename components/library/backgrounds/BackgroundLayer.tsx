@@ -1,7 +1,7 @@
 "use client";
 
 import { memo } from "react";
-import { useSettings } from "@/context/SettingsContext";
+import { useSettings, hasActiveCustomBackground } from "@/context/SettingsContext";
 
 /**
  * Renders the blurred fixed image layer for the "custom" background preset.
@@ -20,9 +20,10 @@ import { useSettings } from "@/context/SettingsContext";
  */
 function BackgroundLayerComponent() {
   const { settings } = useSettings();
-  const { background, customBackgroundUrl } = settings;
 
-  if (background !== "custom" || !customBackgroundUrl) return null;
+  if (settings.background !== "custom" || !hasActiveCustomBackground(settings)) {
+    return null;
+  }
 
   return (
     <div className="bg-custom-layer" aria-hidden="true">

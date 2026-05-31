@@ -6,6 +6,7 @@ import type {
   BackgroundBlurLevel,
   BackgroundMeta,
   ThemeMeta,
+  CustomBackgroundSource,
 } from "./types";
 
 export const DEFAULT_WELCOME_TITLE =
@@ -19,6 +20,7 @@ export const DEFAULT_SETTINGS: AppSettings = {
   animation: "full",
   background: "none",
   customBackgroundUrl: "",
+  customBackgroundSource: "url",
   backgroundBlur: "medium",
   showWelcome: true,
   welcomeTitle: DEFAULT_WELCOME_TITLE,
@@ -129,7 +131,7 @@ export const BACKGROUNDS: BackgroundMeta[] = [
   {
     id: "custom",
     name: "Imagen propia",
-    description: "URL de cualquier imagen web",
+    description: "URL o imagen de tu dispositivo",
     preview:
       "linear-gradient(135deg, #1a1a2e 0%, #16213e 33%, #0f3460 66%, #533483 100%)",
   },
@@ -165,6 +167,7 @@ export function normalizeSettings(value: unknown): AppSettings {
     "custom",
   ];
   const blurLevels: BackgroundBlurLevel[] = ["low", "medium", "high"];
+  const backgroundSources: CustomBackgroundSource[] = ["url", "local"];
 
   if (typeof value !== "object" || value === null || Array.isArray(value)) {
     return { ...DEFAULT_SETTINGS };
@@ -186,6 +189,11 @@ export function normalizeSettings(value: unknown): AppSettings {
       typeof v.customBackgroundUrl === "string"
         ? v.customBackgroundUrl
         : DEFAULT_SETTINGS.customBackgroundUrl,
+    customBackgroundSource: backgroundSources.includes(
+      v.customBackgroundSource as CustomBackgroundSource,
+    )
+      ? (v.customBackgroundSource as CustomBackgroundSource)
+      : DEFAULT_SETTINGS.customBackgroundSource,
     backgroundBlur: blurLevels.includes(v.backgroundBlur as BackgroundBlurLevel)
       ? (v.backgroundBlur as BackgroundBlurLevel)
       : DEFAULT_SETTINGS.backgroundBlur,

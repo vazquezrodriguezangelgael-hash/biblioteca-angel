@@ -1,8 +1,18 @@
 "use client";
 
-import { memo, useState, useEffect } from "react";
-import { BACKGROUNDS } from "@/lib/settings";
-import type { AppBackgroundId, BackgroundBlurLevel, BackgroundMeta } from "@/lib/settings";
+import { memo, useRef, useState, useEffect } from "react";
+import {
+  BACKGROUND_ACCEPT,
+  BACKGROUND_MAX_MB,
+  BACKGROUNDS,
+  loadCustomBackground,
+} from "@/lib/settings";
+import type {
+  AppBackgroundId,
+  BackgroundBlurLevel,
+  BackgroundMeta,
+  CustomBackgroundSource,
+} from "@/lib/settings";
 import { useSettings } from "@/context/SettingsContext";
 
 /* ——— Individual preset card ——— */
@@ -119,6 +129,133 @@ function CustomUrlInput({ value, onChange }: CustomInputProps) {
   );
 }
 
+/* ——— Source tabs (URL / upload) ——— */
+
+const SOURCE_TABS: { id: CustomBackgroundSource; label: string }[] = [
+  { id: "url", label: "URL" },
+  { id: "local", label: "Subir imagen" },
+];
+
+function SourceTabs({
+  active,
+  onChange,
+}: {
+  active: CustomBackgroundSource;
+  onChange: (source: CustomBackgroundSource) => void;
+}) {
+  return (
+    <div
+      className="mb-4 flex gap-1 rounded-lg border border-[var(--border-subtle)] bg-[var(--bg-primary)] p-1"
+      role="tablist"
+      aria-label="Origen de la imagen de fondo"
+    >
+      {SOURCE_TABS.map(({ id, label }) => {
+        const isActive = active === id;
+        return (
+          <button
+            key={id}
+            type="button"
+            role="tab"
+            aria-selected={isActive}
+            onClick={() => onChange(id)}
+            className={`flex-1 rounded-md py-2 text-xs font-medium transition-[background-color,color] duration-150 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--accent)]/50 ${
+              isActive
+                ? "bg-[var(--accent-subtle)] text-[var(--accent)]"
+                : "text-[var(--text-muted)] hover:text-[var(--text-primary)]"
+            }`}
+          >
+            {label}
+          </button>
+        );
+      })}
+    </div>
+  );
+}
+
+/* ——— Local file upload ——— */
+
+function CustomUploadInput() {
+  const { settings, uploadCustomBackground } = useSettings();
+  const fileInputRef = useRef<HTMLInputElement>(null);
+  const [isUploading, setIsUploading] = useState(false);
+  const [uploadError, setUploadError] = useState("");
+  const [localPreview, setLocalPreview] = useState<string | null>(() =>
+    settings.customBackgroundSource === "local" ? loadCustomBackground() : null,
+  );
+
+  useEffect(() => {
+    if (settings.customBackgroundSource === "local") {
+      setLocalPreview(loadCustomBackground());
+    }
+  }, [settings.customBackgroundSource, settings.background]);
+
+  const handleFileSelect = async (file: File | undefined) => {
+    if (!file) return;
+    setIsUploading(true);
+    setUploadError("");
+
+    const result = await uploadCustomBackground(file);
+    setIsUploading(false);
+
+    if (!result.ok) {
+      setUploadError(result.error);
+      return;
+    }
+
+    setLocalPreview(loadCustomBackground());
+    if (fileInputRef.current) fileInputRef.current.value = "";
+  };
+
+  return (
+    <div>
+      <input
+        ref={fileInputRef}
+        type="file"
+        accept={BACKGROUND_ACCEPT}
+        className="sr-only"
+        aria-label="Seleccionar imagen de fondo"
+        onChange={(e) => void handleFileSelect(e.target.files?.[0])}
+      />
+
+      {localPreview && (
+        <div
+          className="mb-3 h-24 w-full overflow-hidden rounded-lg border border-[var(--border-subtle)]"
+          style={{
+            backgroundImage: `url("${localPreview}")`,
+            backgroundSize: "cover",
+            backgroundPosition: "center",
+          }}
+          aria-hidden
+        />
+      )}
+
+      <button
+        type="button"
+        disabled={isUploading}
+        onClick={() => fileInputRef.current?.click()}
+        className="w-full rounded-lg border border-[var(--border-subtle)] bg-[var(--bg-primary)] px-3.5 py-2.5 text-sm text-[var(--text-primary)] transition-colors duration-150 hover:border-[var(--accent)]/30 disabled:opacity-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--accent)]/50"
+      >
+        {isUploading
+          ? "Guardando imagen…"
+          : localPreview
+            ? "Cambiar imagen"
+            : "Elegir imagen del dispositivo"}
+      </button>
+
+      <p className="mt-2 text-[10px] leading-relaxed text-[var(--text-muted)]/70">
+        JPG, PNG, WebP o GIF · máximo {BACKGROUND_MAX_MB} MB. La imagen se guarda
+        en este dispositivo y funciona sin conexión.
+      </p>
+
+      {uploadError && (
+        <p className="mt-2 text-xs text-red-400/90" role="alert">
+          {uploadError}
+        </p>
+      )}
+    </div>
+  );
+}
+
 /* ——— Blur intensity picker (custom image only) ——— */
 
 const BLUR_LEVELS: { id: BackgroundBlurLevel; label: string; hint: string }[] =
@@ -174,10 +311,11 @@ const PRESET_IDS: AppBackgroundId[] = [
 ];
 
 export function BackgroundSelector() {
-  const { settings, setBackground } = useSettings();
+  const { settings, setBackground, setCustomBackgroundSource } = useSettings();
 
   const presets = BACKGROUNDS.filter((b) => PRESET_IDS.includes(b.id));
   const customMeta = BACKGROUNDS.find((b) => b.id === "custom")!;
+  const source = settings.customBackgroundSource ?? "url";
 
   return (
     <div>
@@ -198,29 +336,38 @@ export function BackgroundSelector() {
         <BackgroundCard
           bg={customMeta}
           isActive={settings.background === "custom"}
-          onClick={() => setBackground("custom", settings.customBackgroundUrl)}
+          onClick={() => setBackground("custom")}
         />
       </div>
 
       {/* Controls that appear only when "custom" is active */}
       {settings.background === "custom" && (
-        <div className="rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-elevated)]/30 mt-4 p-4 flex flex-col gap-0">
-          {/* URL input */}
-          <div>
-            <p className="mb-2.5 text-[10px] font-semibold uppercase tracking-[0.2em] text-[var(--accent)]">
-              URL de la imagen
-            </p>
-            <CustomUrlInput
-              value={settings.customBackgroundUrl}
-              onChange={(url) => setBackground("custom", url)}
-            />
-            <p className="mt-2 text-[10px] leading-relaxed text-[var(--text-muted)]/70">
-              Imágenes de alta resolución con tonos oscuros funcionan mejor. La
-              imagen se oscurece y difumina automáticamente.
-            </p>
-          </div>
+        <div className="mt-4 flex flex-col gap-0 rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-elevated)]/30 p-4">
+          <SourceTabs active={source} onChange={setCustomBackgroundSource} />
 
-          {/* Blur intensity */}
+          {source === "url" ? (
+            <div>
+              <p className="mb-2.5 text-[10px] font-semibold uppercase tracking-[0.2em] text-[var(--accent)]">
+                URL de la imagen
+              </p>
+              <CustomUrlInput
+                value={settings.customBackgroundUrl}
+                onChange={(url) => setBackground("custom", url)}
+              />
+              <p className="mt-2 text-[10px] leading-relaxed text-[var(--text-muted)]/70">
+                Imágenes de alta resolución con tonos oscuros funcionan mejor. La
+                imagen se oscurece y difumina automáticamente.
+              </p>
+            </div>
+          ) : (
+            <div>
+              <p className="mb-2.5 text-[10px] font-semibold uppercase tracking-[0.2em] text-[var(--accent)]">
+                Imagen del dispositivo
+              </p>
+              <CustomUploadInput />
+            </div>
+          )}
+
           <BlurPicker />
         </div>
       )}
